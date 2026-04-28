@@ -1,4 +1,4 @@
-package com.foodordering.shared.api;
+package com.foodordering.shared.exception;
 
 import com.foodordering.identity.domain.DuplicateEmailException;
 import com.foodordering.identity.domain.InvalidCredentialsException;

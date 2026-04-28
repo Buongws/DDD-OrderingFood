@@ -1,12 +1,12 @@
 package com.foodordering.identity.infrastructure.persistence;
 
-import com.foodordering.identity.domain.UserAccount;
+import com.foodordering.identity.domain.User;
 import org.springframework.stereotype.Component;
 
 @Component
 public class UserPersistenceMapper {
 
-    UserEntity toEntity(UserAccount user) {
+    UserEntity toEntity(User user) {
         UserEntity entity = new UserEntity();
         entity.setId(user.id());
         entity.setEmail(user.email());
@@ -17,8 +17,8 @@ public class UserPersistenceMapper {
         return entity;
     }
 
-    UserAccount toDomain(UserEntity entity) {
-        return new UserAccount(
+    User toDomain(UserEntity entity) {
+        return new User(
                 entity.getId(),
                 entity.getEmail(),
                 entity.getPasswordHash(),

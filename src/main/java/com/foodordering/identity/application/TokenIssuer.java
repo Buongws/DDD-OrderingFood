@@ -1,8 +1,8 @@
 package com.foodordering.identity.application;
 
-import com.foodordering.identity.domain.UserAccount;
+import com.foodordering.identity.domain.User;
 
 public interface TokenIssuer {
 
-    String issueAccessToken(UserAccount user);
+    String issueAccessToken(User user);
 }

@@ -3,16 +3,16 @@ package com.foodordering.identity.domain;
 import java.time.Instant;
 import java.util.Objects;
 
-public class UserAccount {
+public class User {
 
     private final Long id;
     private final String email;
     private final String passwordHash;
     private final String fullName;
-    private final UserRole role;
+    private final Role role;
     private final Instant createdAt;
 
-    public UserAccount(Long id, String email, String passwordHash, String fullName, UserRole role, Instant createdAt) {
+    public User(Long id, String email, String passwordHash, String fullName, Role role, Instant createdAt) {
         this.id = id;
         this.email = normalizeEmail(email);
         this.passwordHash = Objects.requireNonNull(passwordHash, "passwordHash must not be null");
@@ -21,8 +21,8 @@ public class UserAccount {
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt must not be null");
     }
 
-    public static UserAccount registerCustomer(String email, String passwordHash, String fullName) {
-        return new UserAccount(null, email, passwordHash, fullName, UserRole.CUSTOMER, Instant.now());
+    public static User registerCustomer(String email, String passwordHash, String fullName) {
+        return new User(null, email, passwordHash, fullName, Role.CUSTOMER, Instant.now());
     }
 
     private static String normalizeEmail(String email) {
@@ -45,7 +45,7 @@ public class UserAccount {
         return fullName;
     }
 
-    public UserRole role() {
+    public Role role() {
         return role;
     }
 

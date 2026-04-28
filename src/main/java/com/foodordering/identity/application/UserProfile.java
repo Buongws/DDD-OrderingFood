@@ -1,11 +1,11 @@
 package com.foodordering.identity.application;
 
-import com.foodordering.identity.domain.UserRole;
+import com.foodordering.identity.domain.Role;
 
 public record UserProfile(
         Long id,
         String email,
         String fullName,
-        UserRole role
+        Role role
 ) {
 }

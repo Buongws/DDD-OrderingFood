@@ -1,4 +1,4 @@
-package com.foodordering.shared.api;
+package com.foodordering.shared.exception;
 
 import java.time.Instant;
 

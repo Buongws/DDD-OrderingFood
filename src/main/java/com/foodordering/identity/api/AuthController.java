@@ -1,11 +1,12 @@
 package com.foodordering.identity.api;
 
-import com.foodordering.identity.application.AuthApplicationService;
 import com.foodordering.identity.api.dto.LoginRequest;
 import com.foodordering.identity.api.dto.LoginResponse;
 import com.foodordering.identity.api.dto.RegisterRequest;
 import com.foodordering.identity.api.dto.UserProfileResponse;
 import com.foodordering.identity.api.mapper.IdentityApiMapper;
+import com.foodordering.identity.application.LoginUseCase;
+import com.foodordering.identity.application.RegisterUseCase;
 import com.foodordering.shared.api.ApiResponse;
 import com.foodordering.shared.constants.ApiPaths;
 import io.swagger.v3.oas.annotations.Operation;
@@ -23,18 +24,20 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Authentication")
 public class AuthController {
 
-    private final AuthApplicationService authApplicationService;
+    private final RegisterUseCase registerUseCase;
+    private final LoginUseCase loginUseCase;
     private final IdentityApiMapper mapper;
 
-    public AuthController(AuthApplicationService authApplicationService, IdentityApiMapper mapper) {
-        this.authApplicationService = authApplicationService;
+    public AuthController(RegisterUseCase registerUseCase, LoginUseCase loginUseCase, IdentityApiMapper mapper) {
+        this.registerUseCase = registerUseCase;
+        this.loginUseCase = loginUseCase;
         this.mapper = mapper;
     }
 
     @PostMapping(ApiPaths.REGISTER)
     @Operation(summary = "Register a customer user")
     public ResponseEntity<ApiResponse<UserProfileResponse>> register(@Valid @RequestBody RegisterRequest request) {
-        UserProfileResponse response = mapper.toResponse(authApplicationService.registerCustomer(
+        UserProfileResponse response = mapper.toResponse(registerUseCase.registerCustomer(
                 request.email(),
                 request.password(),
                 request.fullName()
@@ -48,7 +51,7 @@ public class AuthController {
     public ApiResponse<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
         return ApiResponse.success(
                 "Login successful",
-                mapper.toResponse(authApplicationService.login(request.email(), request.password()))
+                mapper.toResponse(loginUseCase.login(request.email(), request.password()))
         );
     }
 }
