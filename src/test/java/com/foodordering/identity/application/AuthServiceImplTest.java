@@ -23,7 +23,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 @ExtendWith(MockitoExtension.class)
-class IdentityUseCaseTest {
+class AuthServiceImplTest {
 
     @Mock
     private UserRepository userRepository;
@@ -36,9 +36,11 @@ class IdentityUseCaseTest {
 
     @Test
     void registerCustomerHashesPasswordAndDoesNotAllowRoleSelection() {
-        RegisterUseCase registerUseCase = new RegisterUseCase(
+        AuthService authService = new AuthServiceImpl(
                 userRepository,
-                passwordEncoder
+                passwordEncoder,
+                tokenIssuer,
+                Duration.ofHours(1)
         );
         when(userRepository.existsByEmail("customer@example.com")).thenReturn(false);
         when(passwordEncoder.encode("secret123")).thenReturn("$2a$encoded");
@@ -47,7 +49,7 @@ class IdentityUseCaseTest {
             return new User(1L, user.email(), user.passwordHash(), user.fullName(), user.role(), user.createdAt());
         });
 
-        UserProfile profile = registerUseCase.registerCustomer(" CUSTOMER@example.com ", "secret123", "Customer One");
+        UserProfile profile = authService.registerCustomer(" CUSTOMER@example.com ", "secret123", "Customer One");
 
         assertThat(profile.role()).isEqualTo(Role.CUSTOMER);
         assertThat(profile.email()).isEqualTo("customer@example.com");
@@ -58,20 +60,22 @@ class IdentityUseCaseTest {
 
     @Test
     void registerCustomerRejectsDuplicateEmail() {
-        RegisterUseCase registerUseCase = new RegisterUseCase(
+        AuthService authService = new AuthServiceImpl(
                 userRepository,
-                passwordEncoder
+                passwordEncoder,
+                tokenIssuer,
+                Duration.ofHours(1)
         );
         when(userRepository.existsByEmail("customer@example.com")).thenReturn(true);
 
-        assertThatThrownBy(() -> registerUseCase.registerCustomer("customer@example.com", "secret123", "Customer One"))
+        assertThatThrownBy(() -> authService.registerCustomer("customer@example.com", "secret123", "Customer One"))
                 .isInstanceOf(DuplicateEmailException.class);
         verify(userRepository, never()).save(any());
     }
 
     @Test
     void loginRejectsInvalidPassword() {
-        LoginUseCase loginUseCase = new LoginUseCase(
+        AuthService authService = new AuthServiceImpl(
                 userRepository,
                 passwordEncoder,
                 tokenIssuer,
@@ -81,7 +85,7 @@ class IdentityUseCaseTest {
         when(userRepository.findByEmail("customer@example.com")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("wrong-password", "$2a$hash")).thenReturn(false);
 
-        assertThatThrownBy(() -> loginUseCase.login("customer@example.com", "wrong-password"))
+        assertThatThrownBy(() -> authService.login("customer@example.com", "wrong-password"))
                 .isInstanceOf(InvalidCredentialsException.class);
     }
 }
