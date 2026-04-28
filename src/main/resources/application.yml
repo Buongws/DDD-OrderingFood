@@ -1,0 +1,28 @@
+spring:
+  application:
+    name: food-ordering-backend
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/food_ordering}
+    username: ${SPRING_DATASOURCE_USERNAME:foodapp}
+    password: ${SPRING_DATASOURCE_PASSWORD:foodapp}
+  jpa:
+    hibernate:
+      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:update}
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+server:
+  port: ${SERVER_PORT:8080}
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:local-development-secret-key-that-is-at-least-32-bytes}
+    access-token-expiration: ${JWT_ACCESS_TOKEN_EXPIRATION:PT1H}
+  cors:
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
