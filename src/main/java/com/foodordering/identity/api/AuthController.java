@@ -5,8 +5,7 @@ import com.foodordering.identity.api.dto.LoginResponse;
 import com.foodordering.identity.api.dto.RegisterRequest;
 import com.foodordering.identity.api.dto.UserProfileResponse;
 import com.foodordering.identity.api.mapper.IdentityApiMapper;
-import com.foodordering.identity.application.LoginUseCase;
-import com.foodordering.identity.application.RegisterUseCase;
+import com.foodordering.identity.application.AuthService;
 import com.foodordering.shared.api.ApiResponse;
 import com.foodordering.shared.constants.ApiPaths;
 import io.swagger.v3.oas.annotations.Operation;
@@ -24,20 +23,18 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Authentication")
 public class AuthController {
 
-    private final RegisterUseCase registerUseCase;
-    private final LoginUseCase loginUseCase;
+    private final AuthService authService;
     private final IdentityApiMapper mapper;
 
-    public AuthController(RegisterUseCase registerUseCase, LoginUseCase loginUseCase, IdentityApiMapper mapper) {
-        this.registerUseCase = registerUseCase;
-        this.loginUseCase = loginUseCase;
+    public AuthController(AuthService authService, IdentityApiMapper mapper) {
+        this.authService = authService;
         this.mapper = mapper;
     }
 
     @PostMapping(ApiPaths.REGISTER)
     @Operation(summary = "Register a customer user")
     public ResponseEntity<ApiResponse<UserProfileResponse>> register(@Valid @RequestBody RegisterRequest request) {
-        UserProfileResponse response = mapper.toResponse(registerUseCase.registerCustomer(
+        UserProfileResponse response = mapper.toResponse(authService.registerCustomer(
                 request.email(),
                 request.password(),
                 request.fullName()
@@ -51,7 +48,7 @@ public class AuthController {
     public ApiResponse<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
         return ApiResponse.success(
                 "Login successful",
-                mapper.toResponse(loginUseCase.login(request.email(), request.password()))
+                mapper.toResponse(authService.login(request.email(), request.password()))
         );
     }
 }
