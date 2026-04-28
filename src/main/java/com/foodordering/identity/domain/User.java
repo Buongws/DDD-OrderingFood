@@ -25,6 +25,14 @@ public class User {
         return new User(null, email, passwordHash, fullName, Role.CUSTOMER, Instant.now());
     }
 
+    public User updateProfile(String fullName) {
+        return new User(id, email, passwordHash, fullName, role, createdAt);
+    }
+
+    public User changePassword(String passwordHash) {
+        return new User(id, email, passwordHash, fullName, role, createdAt);
+    }
+
     private static String normalizeEmail(String email) {
         return Objects.requireNonNull(email, "email must not be null").trim().toLowerCase();
     }

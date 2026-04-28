@@ -35,7 +35,15 @@ public class SecurityConfig {
                 .cors(cors -> {})
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.POST, ApiPaths.AUTH_REGISTER, ApiPaths.AUTH_LOGIN).permitAll()
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                ApiPaths.AUTH_REGISTER,
+                                ApiPaths.AUTH_LOGIN,
+                                ApiPaths.AUTH_REFRESH,
+                                ApiPaths.AUTH_LOGOUT,
+                                ApiPaths.AUTH_FORGOT_PASSWORD,
+                                ApiPaths.AUTH_RESET_PASSWORD
+                        ).permitAll()
                         .requestMatchers(ApiPaths.SWAGGER_UI, ApiPaths.SWAGGER_UI_ALL, ApiPaths.API_DOCS_ALL).permitAll()
                         .requestMatchers(ApiPaths.ADMIN_ALL).hasRole("ADMIN")
                         .anyRequest().authenticated()

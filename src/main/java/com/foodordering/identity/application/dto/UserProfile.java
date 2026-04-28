@@ -1,4 +1,4 @@
-package com.foodordering.identity.application;
+package com.foodordering.identity.application.dto;
 
 import com.foodordering.identity.domain.Role;
 

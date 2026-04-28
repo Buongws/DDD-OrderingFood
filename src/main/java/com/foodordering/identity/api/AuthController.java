@@ -1,8 +1,14 @@
 package com.foodordering.identity.api;
 
+import com.foodordering.identity.api.dto.ForgotPasswordRequest;
+import com.foodordering.identity.api.dto.ForgotPasswordResponse;
 import com.foodordering.identity.api.dto.LoginRequest;
 import com.foodordering.identity.api.dto.LoginResponse;
+import com.foodordering.identity.api.dto.LogoutRequest;
+import com.foodordering.identity.api.dto.RefreshTokenRequest;
+import com.foodordering.identity.api.dto.RefreshTokenResponse;
 import com.foodordering.identity.api.dto.RegisterRequest;
+import com.foodordering.identity.api.dto.ResetPasswordRequest;
 import com.foodordering.identity.api.dto.UserProfileResponse;
 import com.foodordering.identity.api.mapper.IdentityApiMapper;
 import com.foodordering.identity.application.AuthService;
@@ -50,5 +56,37 @@ public class AuthController {
                 "Login successful",
                 mapper.toResponse(authService.login(request.email(), request.password()))
         );
+    }
+
+    @PostMapping(ApiPaths.REFRESH)
+    @Operation(summary = "Exchange a refresh token for a new JWT access token")
+    public ApiResponse<RefreshTokenResponse> refresh(@Valid @RequestBody RefreshTokenRequest request) {
+        return ApiResponse.success(
+                "Token refreshed",
+                mapper.toResponse(authService.refresh(request.refreshToken()))
+        );
+    }
+
+    @PostMapping(ApiPaths.LOGOUT)
+    @Operation(summary = "Revoke a refresh token")
+    public ApiResponse<Void> logout(@Valid @RequestBody LogoutRequest request) {
+        authService.logout(request.refreshToken());
+        return ApiResponse.success("Logout successful", null);
+    }
+
+    @PostMapping(ApiPaths.FORGOT_PASSWORD)
+    @Operation(summary = "Create a local development password reset token")
+    public ApiResponse<ForgotPasswordResponse> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        return ApiResponse.success(
+                "Password reset token created",
+                mapper.toResponse(authService.requestPasswordReset(request.email()))
+        );
+    }
+
+    @PostMapping(ApiPaths.RESET_PASSWORD)
+    @Operation(summary = "Reset a password with a password reset token")
+    public ApiResponse<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        authService.resetPassword(request.resetToken(), request.newPassword());
+        return ApiResponse.success("Password reset successful", null);
     }
 }
