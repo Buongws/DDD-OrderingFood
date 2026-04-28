@@ -1,5 +1,6 @@
 package com.foodordering.shared.exception;
 
+import com.foodordering.customer.domain.CustomerAddressNotFoundException;
 import com.foodordering.identity.domain.DuplicateEmailException;
 import com.foodordering.identity.domain.InvalidCredentialsException;
 import com.foodordering.identity.domain.InvalidTokenException;
@@ -41,8 +42,8 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.UNAUTHORIZED, exception.getMessage(), request);
     }
 
-    @ExceptionHandler(UserNotFoundException.class)
-    public ResponseEntity<ErrorResponse> handleNotFound(UserNotFoundException exception, HttpServletRequest request) {
+    @ExceptionHandler({UserNotFoundException.class, CustomerAddressNotFoundException.class})
+    public ResponseEntity<ErrorResponse> handleNotFound(RuntimeException exception, HttpServletRequest request) {
         return error(HttpStatus.NOT_FOUND, exception.getMessage(), request);
     }
 
