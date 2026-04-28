@@ -1,17 +1,19 @@
-package com.foodordering.identity.api;
+package com.foodordering.identity.api.mapper;
 
 import com.foodordering.identity.application.AuthResult;
 import com.foodordering.identity.application.UserProfile;
+import com.foodordering.identity.api.dto.LoginResponse;
+import com.foodordering.identity.api.dto.UserProfileResponse;
 import org.springframework.stereotype.Component;
 
 @Component
 public class IdentityApiMapper {
 
-    UserProfileResponse toResponse(UserProfile profile) {
+    public UserProfileResponse toResponse(UserProfile profile) {
         return new UserProfileResponse(profile.id(), profile.email(), profile.fullName(), profile.role());
     }
 
-    LoginResponse toResponse(AuthResult result) {
+    public LoginResponse toResponse(AuthResult result) {
         return new LoginResponse(
                 result.accessToken(),
                 result.tokenType(),

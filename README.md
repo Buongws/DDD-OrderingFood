@@ -127,7 +127,8 @@ Do not insert users manually with raw passwords. Passwords must be created throu
 - Modular monolith under base package `com.foodordering`.
 - Business-domain packages are used instead of root-level technical-layer packages.
 - `identity` contains API, application, domain, and infrastructure code for registration, login, JWT authentication, and current-profile lookup.
-- `shared` contains response envelopes, global error handling, OpenAPI setup, and simple CORS configuration.
+- API controllers stay in each module's `api` package, with request/response DTOs under module-local `api.dto` packages and API mappers under module-local `api.mapper` packages.
+- `shared` contains response envelopes, global error handling, OpenAPI setup, simple CORS configuration, cross-cutting constants, and small reusable utilities.
 - Controllers use DTOs and delegate orchestration to application services.
 - JPA entities and Spring Data repositories stay in the identity infrastructure layer.
 
