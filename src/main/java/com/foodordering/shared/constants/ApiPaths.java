@@ -9,6 +9,7 @@ public final class ApiPaths {
 
     public static final String AUTH = API_V1 + "/auth";
     public static final String USERS = API_V1 + "/users";
+    public static final String CUSTOMERS = API_V1 + "/customers";
     public static final String ADMIN = API_V1 + "/admin";
 
     public static final String REGISTER = "/register";
@@ -18,6 +19,7 @@ public final class ApiPaths {
     public static final String FORGOT_PASSWORD = "/forgot-password";
     public static final String RESET_PASSWORD = "/reset-password";
     public static final String ME = "/me";
+    public static final String ADDRESSES = "/addresses";
 
     public static final String AUTH_REGISTER = AUTH + REGISTER;
     public static final String AUTH_LOGIN = AUTH + LOGIN;
@@ -26,6 +28,7 @@ public final class ApiPaths {
     public static final String AUTH_FORGOT_PASSWORD = AUTH + FORGOT_PASSWORD;
     public static final String AUTH_RESET_PASSWORD = AUTH + RESET_PASSWORD;
     public static final String ADMIN_ALL = ADMIN + "/**";
+    public static final String CUSTOMER_ADDRESSES = CUSTOMERS + ME + ADDRESSES;
 
     public static final String SWAGGER_UI = "/swagger-ui.html";
     public static final String SWAGGER_UI_ALL = "/swagger-ui/**";
