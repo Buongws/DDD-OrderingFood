@@ -6,7 +6,7 @@ public interface UserRepository {
 
     boolean existsByEmail(String email);
 
-    Optional<UserAccount> findByEmail(String email);
+    Optional<User> findByEmail(String email);
 
-    UserAccount save(UserAccount user);
+    User save(User user);
 }

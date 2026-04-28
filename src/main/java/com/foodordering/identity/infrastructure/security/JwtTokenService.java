@@ -1,7 +1,7 @@
 package com.foodordering.identity.infrastructure.security;
 
 import com.foodordering.identity.application.TokenIssuer;
-import com.foodordering.identity.domain.UserAccount;
+import com.foodordering.identity.domain.User;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -23,7 +23,7 @@ public class JwtTokenService implements TokenIssuer {
     }
 
     @Override
-    public String issueAccessToken(UserAccount user) {
+    public String issueAccessToken(User user) {
         Instant now = Instant.now();
         Instant expiresAt = now.plus(jwtProperties.accessTokenExpiration());
         return Jwts.builder()

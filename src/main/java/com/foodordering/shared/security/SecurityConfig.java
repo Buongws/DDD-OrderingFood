@@ -1,8 +1,8 @@
-package com.foodordering.identity.infrastructure.security;
+package com.foodordering.shared.security;
 
-import com.foodordering.shared.api.ErrorResponse;
 import com.foodordering.shared.config.CorsProperties;
 import com.foodordering.shared.constants.ApiPaths;
+import com.foodordering.shared.exception.ErrorResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletResponse;
 import java.time.Instant;

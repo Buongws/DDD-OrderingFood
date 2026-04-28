@@ -1,6 +1,6 @@
 package com.foodordering.identity.infrastructure.persistence;
 
-import com.foodordering.identity.domain.UserAccount;
+import com.foodordering.identity.domain.User;
 import com.foodordering.identity.domain.UserRepository;
 import java.util.Optional;
 import org.springframework.stereotype.Repository;
@@ -22,13 +22,13 @@ public class JpaUserRepository implements UserRepository {
     }
 
     @Override
-    public Optional<UserAccount> findByEmail(String email) {
+    public Optional<User> findByEmail(String email) {
         return springDataUserRepository.findByEmail(email.trim().toLowerCase())
                 .map(mapper::toDomain);
     }
 
     @Override
-    public UserAccount save(UserAccount user) {
+    public User save(User user) {
         return mapper.toDomain(springDataUserRepository.save(mapper.toEntity(user)));
     }
 }

@@ -1,8 +1,8 @@
 package com.foodordering.identity.api;
 
-import com.foodordering.identity.application.AuthApplicationService;
 import com.foodordering.identity.api.dto.UserProfileResponse;
 import com.foodordering.identity.api.mapper.IdentityApiMapper;
+import com.foodordering.identity.application.GetCurrentUserUseCase;
 import com.foodordering.shared.api.ApiResponse;
 import com.foodordering.shared.constants.ApiPaths;
 import io.swagger.v3.oas.annotations.Operation;
@@ -17,11 +17,11 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Users")
 public class UserController {
 
-    private final AuthApplicationService authApplicationService;
+    private final GetCurrentUserUseCase getCurrentUserUseCase;
     private final IdentityApiMapper mapper;
 
-    public UserController(AuthApplicationService authApplicationService, IdentityApiMapper mapper) {
-        this.authApplicationService = authApplicationService;
+    public UserController(GetCurrentUserUseCase getCurrentUserUseCase, IdentityApiMapper mapper) {
+        this.getCurrentUserUseCase = getCurrentUserUseCase;
         this.mapper = mapper;
     }
 
@@ -30,7 +30,7 @@ public class UserController {
     public ApiResponse<UserProfileResponse> me(Principal principal) {
         return ApiResponse.success(
                 "Current user profile",
-                mapper.toResponse(authApplicationService.getCurrentProfile(principal.getName()))
+                mapper.toResponse(getCurrentUserUseCase.getCurrentProfile(principal.getName()))
         );
     }
 }

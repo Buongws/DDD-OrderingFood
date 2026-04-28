@@ -1,6 +1,6 @@
 package com.foodordering.identity.domain;
 
-public enum UserRole {
+public enum Role {
     CUSTOMER,
     ADMIN
 }

@@ -1,5 +1,7 @@
-package com.foodordering.identity.infrastructure.security;
+package com.foodordering.shared.security;
 
+import com.foodordering.identity.infrastructure.security.CustomUserDetailsService;
+import com.foodordering.identity.infrastructure.security.JwtTokenService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
