@@ -15,5 +15,8 @@ app:
   jwt:
     secret: test-secret-key-that-is-long-enough-for-hmac256
     access-token-expiration: PT1H
+  identity:
+    refresh-token-expiration: P14D
+    password-reset-token-expiration: PT15M
   cors:
     allowed-origins: http://localhost:5173

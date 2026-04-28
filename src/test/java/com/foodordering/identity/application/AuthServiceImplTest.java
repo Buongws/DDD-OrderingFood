@@ -7,8 +7,13 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.foodordering.identity.application.AccountTokenProperties;
+import com.foodordering.identity.application.dto.UserProfile;
+import com.foodordering.identity.application.impl.AuthServiceImpl;
 import com.foodordering.identity.domain.DuplicateEmailException;
 import com.foodordering.identity.domain.InvalidCredentialsException;
+import com.foodordering.identity.domain.PasswordResetTokenRepository;
+import com.foodordering.identity.domain.RefreshTokenRepository;
 import com.foodordering.identity.domain.Role;
 import com.foodordering.identity.domain.User;
 import com.foodordering.identity.domain.UserRepository;
@@ -29,19 +34,23 @@ class AuthServiceImplTest {
     private UserRepository userRepository;
 
     @Mock
+    private RefreshTokenRepository refreshTokenRepository;
+
+    @Mock
+    private PasswordResetTokenRepository passwordResetTokenRepository;
+
+    @Mock
     private PasswordEncoder passwordEncoder;
 
     @Mock
     private TokenIssuer tokenIssuer;
 
+    @Mock
+    private OpaqueTokenService opaqueTokenService;
+
     @Test
     void registerCustomerHashesPasswordAndDoesNotAllowRoleSelection() {
-        AuthService authService = new AuthServiceImpl(
-                userRepository,
-                passwordEncoder,
-                tokenIssuer,
-                Duration.ofHours(1)
-        );
+        AuthService authService = authService();
         when(userRepository.existsByEmail("customer@example.com")).thenReturn(false);
         when(passwordEncoder.encode("secret123")).thenReturn("$2a$encoded");
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
@@ -60,12 +69,7 @@ class AuthServiceImplTest {
 
     @Test
     void registerCustomerRejectsDuplicateEmail() {
-        AuthService authService = new AuthServiceImpl(
-                userRepository,
-                passwordEncoder,
-                tokenIssuer,
-                Duration.ofHours(1)
-        );
+        AuthService authService = authService();
         when(userRepository.existsByEmail("customer@example.com")).thenReturn(true);
 
         assertThatThrownBy(() -> authService.registerCustomer("customer@example.com", "secret123", "Customer One"))
@@ -75,17 +79,25 @@ class AuthServiceImplTest {
 
     @Test
     void loginRejectsInvalidPassword() {
-        AuthService authService = new AuthServiceImpl(
-                userRepository,
-                passwordEncoder,
-                tokenIssuer,
-                Duration.ofHours(1)
-        );
+        AuthService authService = authService();
         User user = new User(1L, "customer@example.com", "$2a$hash", "Customer One", Role.CUSTOMER, Instant.now());
         when(userRepository.findByEmail("customer@example.com")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("wrong-password", "$2a$hash")).thenReturn(false);
 
         assertThatThrownBy(() -> authService.login("customer@example.com", "wrong-password"))
                 .isInstanceOf(InvalidCredentialsException.class);
+    }
+
+    private AuthService authService() {
+        return new AuthServiceImpl(
+                userRepository,
+                refreshTokenRepository,
+                passwordResetTokenRepository,
+                passwordEncoder,
+                tokenIssuer,
+                opaqueTokenService,
+                new AccountTokenProperties(Duration.ofDays(14), Duration.ofMinutes(15)),
+                Duration.ofHours(1)
+        );
     }
 }

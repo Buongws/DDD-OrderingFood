@@ -2,6 +2,7 @@ package com.foodordering.shared.exception;
 
 import com.foodordering.identity.domain.DuplicateEmailException;
 import com.foodordering.identity.domain.InvalidCredentialsException;
+import com.foodordering.identity.domain.InvalidTokenException;
 import com.foodordering.identity.domain.UserNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
@@ -35,7 +36,7 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.CONFLICT, exception.getMessage(), request);
     }
 
-    @ExceptionHandler({InvalidCredentialsException.class, AuthenticationException.class})
+    @ExceptionHandler({InvalidCredentialsException.class, InvalidTokenException.class, AuthenticationException.class})
     public ResponseEntity<ErrorResponse> handleUnauthorized(RuntimeException exception, HttpServletRequest request) {
         return error(HttpStatus.UNAUTHORIZED, exception.getMessage(), request);
     }

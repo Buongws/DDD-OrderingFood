@@ -48,10 +48,12 @@ export SPRING_DATASOURCE_USERNAME=foodapp
 export SPRING_DATASOURCE_PASSWORD=foodapp
 export JWT_SECRET=replace-with-a-long-random-secret-at-least-32-bytes
 export JWT_ACCESS_TOKEN_EXPIRATION=PT1H
+export REFRESH_TOKEN_EXPIRATION=P14D
+export PASSWORD_RESET_TOKEN_EXPIRATION=PT15M
 export APP_CORS_ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5173
 ```
 
-`JWT_ACCESS_TOKEN_EXPIRATION` uses Java duration format, such as `PT30M`, `PT1H`, or `PT8H`.
+Token expiration values use Java duration format, such as `PT15M`, `PT1H`, `PT8H`, or `P14D`.
 
 ## Auth API Examples
 
@@ -78,12 +80,68 @@ curl -X POST http://localhost:8080/api/v1/auth/login \
   }'
 ```
 
+The login response includes a JWT access token and an opaque refresh token. Refresh tokens are stored only as hashes in the database.
+
+Refresh access token:
+
+```bash
+curl -X POST http://localhost:8080/api/v1/auth/refresh \
+  -H "Content-Type: application/json" \
+  -d '{
+    "refreshToken": "<refresh-token>"
+  }'
+```
+
+Logout by revoking a refresh token:
+
+```bash
+curl -X POST http://localhost:8080/api/v1/auth/logout \
+  -H "Content-Type: application/json" \
+  -d '{
+    "refreshToken": "<refresh-token>"
+  }'
+```
+
 Get current profile:
 
 ```bash
 curl http://localhost:8080/api/v1/users/me \
   -H "Authorization: Bearer <access-token>"
 ```
+
+Update current profile:
+
+```bash
+curl -X PATCH http://localhost:8080/api/v1/users/me \
+  -H "Authorization: Bearer <access-token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "fullName": "Updated Customer"
+  }'
+```
+
+Request a password reset token:
+
+```bash
+curl -X POST http://localhost:8080/api/v1/auth/forgot-password \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "customer@example.com"
+  }'
+```
+
+Reset password:
+
+```bash
+curl -X POST http://localhost:8080/api/v1/auth/reset-password \
+  -H "Content-Type: application/json" \
+  -d '{
+    "resetToken": "<reset-token>",
+    "newPassword": "NewStrongPassword123"
+  }'
+```
+
+Password reset tokens are stored only as hashes. Because email delivery is not part of this milestone, `forgot-password` returns the raw reset token in the API response for local development only. Do not use that response shape in a non-local environment with real users.
 
 Successful responses use this shape:
 
@@ -126,7 +184,7 @@ Do not insert users manually with raw passwords. Passwords must be created throu
 
 - Modular monolith under base package `com.foodordering`.
 - Business-domain packages are used instead of root-level technical-layer packages.
-- `identity` contains API, an application service contract/implementation, domain, and infrastructure code for registration, login, JWT authentication, and current-profile lookup.
+- `identity` contains API, an application service contract/implementation, domain, and infrastructure code for registration, login, refresh tokens, logout, password reset, JWT authentication, and current-profile lookup/update.
 - API controllers stay in each module's `api` package, with request/response DTOs under module-local `api.dto` packages and API mappers under module-local `api.mapper` packages.
 - `shared.api` contains the success response envelope, `shared.exception` contains global error handling, and `shared.security` contains cross-cutting Spring Security configuration.
 - `shared` also contains OpenAPI setup, simple CORS configuration, cross-cutting constants, and small reusable utilities.
@@ -141,4 +199,4 @@ Run:
 mvn test
 ```
 
-The focused test set covers CUSTOMER registration defaults, duplicate email rejection, BCrypt storage behavior, invalid login rejection, JWT login/current-profile flow, public auth endpoint access, authenticated `/api/v1/users/me`, and validation error envelopes.
+The focused test set covers CUSTOMER registration defaults, duplicate email rejection, BCrypt storage behavior, invalid login rejection, JWT login/current-profile flow, refresh token use and revocation, password reset, profile update, public auth endpoint access, authenticated `/api/v1/users/me`, Swagger docs, and validation error envelopes.

@@ -28,6 +28,12 @@ public class JpaUserRepository implements UserRepository {
     }
 
     @Override
+    public Optional<User> findById(Long id) {
+        return springDataUserRepository.findById(id)
+                .map(mapper::toDomain);
+    }
+
+    @Override
     public User save(User user) {
         return mapper.toDomain(springDataUserRepository.save(mapper.toEntity(user)));
     }

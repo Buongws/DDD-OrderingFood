@@ -20,6 +20,9 @@ app:
   jwt:
     secret: ${JWT_SECRET:local-development-secret-key-that-is-at-least-32-bytes}
     access-token-expiration: ${JWT_ACCESS_TOKEN_EXPIRATION:PT1H}
+  identity:
+    refresh-token-expiration: ${REFRESH_TOKEN_EXPIRATION:P14D}
+    password-reset-token-expiration: ${PASSWORD_RESET_TOKEN_EXPIRATION:PT15M}
   cors:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
 

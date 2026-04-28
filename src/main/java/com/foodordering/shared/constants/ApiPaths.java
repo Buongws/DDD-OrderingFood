@@ -13,10 +13,18 @@ public final class ApiPaths {
 
     public static final String REGISTER = "/register";
     public static final String LOGIN = "/login";
+    public static final String REFRESH = "/refresh";
+    public static final String LOGOUT = "/logout";
+    public static final String FORGOT_PASSWORD = "/forgot-password";
+    public static final String RESET_PASSWORD = "/reset-password";
     public static final String ME = "/me";
 
     public static final String AUTH_REGISTER = AUTH + REGISTER;
     public static final String AUTH_LOGIN = AUTH + LOGIN;
+    public static final String AUTH_REFRESH = AUTH + REFRESH;
+    public static final String AUTH_LOGOUT = AUTH + LOGOUT;
+    public static final String AUTH_FORGOT_PASSWORD = AUTH + FORGOT_PASSWORD;
+    public static final String AUTH_RESET_PASSWORD = AUTH + RESET_PASSWORD;
     public static final String ADMIN_ALL = ADMIN + "/**";
 
     public static final String SWAGGER_UI = "/swagger-ui.html";
