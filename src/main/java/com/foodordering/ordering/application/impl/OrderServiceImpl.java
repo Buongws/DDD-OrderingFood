@@ -20,6 +20,7 @@ import com.foodordering.ordering.application.OrderService;
 import com.foodordering.ordering.domain.InvalidOrderOperationException;
 import com.foodordering.ordering.domain.Order;
 import com.foodordering.ordering.domain.OrderAddressSnapshot;
+import com.foodordering.ordering.domain.OrderDiscountSnapshot;
 import com.foodordering.ordering.domain.OrderItemSnapshot;
 import com.foodordering.ordering.domain.OrderNotFoundException;
 import com.foodordering.ordering.domain.OrderRepository;
@@ -27,6 +28,8 @@ import com.foodordering.ordering.domain.OrderStatus;
 import com.foodordering.ordering.domain.OrderToppingSnapshot;
 import com.foodordering.payment.application.PaymentService;
 import com.foodordering.payment.domain.PaymentStatus;
+import com.foodordering.promotion.application.PromotionService;
+import com.foodordering.promotion.domain.CouponDiscount;
 import com.foodordering.shared.util.EmailNormalizer;
 import com.foodordering.shared.util.PageableFactory;
 import java.math.BigDecimal;
@@ -57,6 +60,7 @@ public class OrderServiceImpl implements OrderService {
     private final ProductToppingRepository toppingRepository;
     private final OrderRepository orderRepository;
     private final PaymentService paymentService;
+    private final PromotionService promotionService;
 
     public OrderServiceImpl(
             UserRepository userRepository,
@@ -66,7 +70,8 @@ public class OrderServiceImpl implements OrderService {
             ProductVariantRepository variantRepository,
             ProductToppingRepository toppingRepository,
             OrderRepository orderRepository,
-            PaymentService paymentService
+            PaymentService paymentService,
+            PromotionService promotionService
     ) {
         this.userRepository = userRepository;
         this.addressRepository = addressRepository;
@@ -76,11 +81,12 @@ public class OrderServiceImpl implements OrderService {
         this.toppingRepository = toppingRepository;
         this.orderRepository = orderRepository;
         this.paymentService = paymentService;
+        this.promotionService = promotionService;
     }
 
     @Override
     @Transactional
-    public Order createOrder(String email, Long addressId, String customerNote) {
+    public Order createOrder(String email, Long addressId, String customerNote, String couponCode) {
         User user = currentUser(email);
         CustomerAddress address = addressRepository.findByIdAndUserId(addressId, user.id())
                 .orElseThrow(CustomerAddressNotFoundException::new);
@@ -90,14 +96,26 @@ public class OrderServiceImpl implements OrderService {
             throw new InvalidOrderOperationException("Cart is empty");
         }
 
+        List<OrderItemSnapshot> itemSnapshots = cart.items().stream().map(this::snapshotItem).toList();
+        BigDecimal subtotal = itemSnapshots.stream()
+                .map(OrderItemSnapshot::subtotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        CouponDiscount couponDiscount = null;
+        if (hasText(couponCode)) {
+            couponDiscount = promotionService.validateForOrder(user.id(), couponCode, subtotal);
+        }
         Order order = Order.create(
                 user.id(),
                 snapshotAddress(address),
-                cart.items().stream().map(this::snapshotItem).toList(),
-                customerNote
+                itemSnapshots,
+                customerNote,
+                toOrderDiscount(couponDiscount)
         );
         Order savedOrder = orderRepository.save(order);
         paymentService.createCodPayment(savedOrder.id(), savedOrder.userId(), savedOrder.total());
+        if (couponDiscount != null) {
+            promotionService.recordUsage(savedOrder.userId(), savedOrder.id(), couponDiscount);
+        }
         cartRepository.save(cart.clearItems());
         return attachPayment(savedOrder);
     }
@@ -237,6 +255,25 @@ public class OrderServiceImpl implements OrderService {
     private User currentUser(String email) {
         return userRepository.findByEmail(EmailNormalizer.normalize(email))
                 .orElseThrow(() -> new UserNotFoundException(email));
+    }
+
+    private OrderDiscountSnapshot toOrderDiscount(CouponDiscount discount) {
+        if (discount == null) {
+            return null;
+        }
+        return new OrderDiscountSnapshot(
+                discount.coupon().id(),
+                discount.coupon().code(),
+                discount.coupon().discountType().name(),
+                discount.coupon().discountValue(),
+                discount.subtotal(),
+                discount.discountAmount(),
+                discount.finalTotal()
+        );
+    }
+
+    private boolean hasText(String value) {
+        return value != null && !value.trim().isEmpty();
     }
 
     private Order attachPayment(Order order) {

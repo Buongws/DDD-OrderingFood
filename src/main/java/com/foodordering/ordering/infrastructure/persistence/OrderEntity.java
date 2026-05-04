@@ -73,6 +73,24 @@ public class OrderEntity {
     @Column(nullable = false, precision = 14, scale = 2)
     private BigDecimal total;
 
+    @Column(name = "coupon_id")
+    private Long couponId;
+
+    @Column(name = "coupon_code", length = 60)
+    private String couponCode;
+
+    @Column(name = "discount_type", length = 30)
+    private String discountType;
+
+    @Column(name = "discount_value", precision = 14, scale = 2)
+    private BigDecimal discountValue;
+
+    @Column(name = "subtotal_before_discount", precision = 14, scale = 2)
+    private BigDecimal subtotalBeforeDiscount;
+
+    @Column(name = "discount_amount", precision = 14, scale = 2)
+    private BigDecimal discountAmount;
+
     @Column(name = "customer_note", length = 500)
     private String customerNote;
 
@@ -201,6 +219,54 @@ public class OrderEntity {
 
     public void setTotal(BigDecimal total) {
         this.total = total;
+    }
+
+    public Long getCouponId() {
+        return couponId;
+    }
+
+    public void setCouponId(Long couponId) {
+        this.couponId = couponId;
+    }
+
+    public String getCouponCode() {
+        return couponCode;
+    }
+
+    public void setCouponCode(String couponCode) {
+        this.couponCode = couponCode;
+    }
+
+    public String getDiscountType() {
+        return discountType;
+    }
+
+    public void setDiscountType(String discountType) {
+        this.discountType = discountType;
+    }
+
+    public BigDecimal getDiscountValue() {
+        return discountValue;
+    }
+
+    public void setDiscountValue(BigDecimal discountValue) {
+        this.discountValue = discountValue;
+    }
+
+    public BigDecimal getSubtotalBeforeDiscount() {
+        return subtotalBeforeDiscount;
+    }
+
+    public void setSubtotalBeforeDiscount(BigDecimal subtotalBeforeDiscount) {
+        this.subtotalBeforeDiscount = subtotalBeforeDiscount;
+    }
+
+    public BigDecimal getDiscountAmount() {
+        return discountAmount;
+    }
+
+    public void setDiscountAmount(BigDecimal discountAmount) {
+        this.discountAmount = discountAmount;
     }
 
     public String getCustomerNote() {

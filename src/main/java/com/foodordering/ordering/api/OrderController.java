@@ -46,7 +46,8 @@ public class OrderController {
         OrderDetailResponse response = mapper.toDetailResponse(orderService.createOrder(
                 principal.getName(),
                 request.addressId(),
-                request.customerNote()
+                request.customerNote(),
+                request.couponCode()
         ));
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("Order created", response));

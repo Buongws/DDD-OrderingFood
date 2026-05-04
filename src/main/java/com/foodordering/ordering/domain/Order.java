@@ -13,6 +13,7 @@ public class Order {
     private final OrderStatus status;
     private final OrderAddressSnapshot address;
     private final List<OrderItemSnapshot> items;
+    private final OrderDiscountSnapshot discount;
     private final BigDecimal total;
     private final String customerNote;
     private final Instant createdAt;
@@ -30,7 +31,7 @@ public class Order {
             Instant createdAt,
             Instant updatedAt
     ) {
-        this(id, userId, status, address, items, total, customerNote, createdAt, updatedAt, null);
+        this(id, userId, status, address, items, null, total, customerNote, createdAt, updatedAt, null);
     }
 
     public Order(
@@ -39,6 +40,7 @@ public class Order {
             OrderStatus status,
             OrderAddressSnapshot address,
             List<OrderItemSnapshot> items,
+            OrderDiscountSnapshot discount,
             BigDecimal total,
             String customerNote,
             Instant createdAt,
@@ -53,6 +55,7 @@ public class Order {
         if (this.items.isEmpty()) {
             throw new InvalidOrderOperationException("Order must contain at least one item");
         }
+        this.discount = discount;
         this.total = requireMoney(total);
         this.customerNote = normalizeOptionalText(customerNote);
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt must not be null");
@@ -61,11 +64,22 @@ public class Order {
     }
 
     public static Order create(Long userId, OrderAddressSnapshot address, List<OrderItemSnapshot> items, String customerNote) {
+        return create(userId, address, items, customerNote, null);
+    }
+
+    public static Order create(
+            Long userId,
+            OrderAddressSnapshot address,
+            List<OrderItemSnapshot> items,
+            String customerNote,
+            OrderDiscountSnapshot discount
+    ) {
         Instant now = Instant.now();
-        BigDecimal total = items.stream()
+        BigDecimal subtotal = items.stream()
                 .map(OrderItemSnapshot::subtotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        return new Order(null, userId, OrderStatus.PENDING, address, items, total, customerNote, now, now);
+        BigDecimal total = discount == null ? subtotal : discount.finalTotal();
+        return new Order(null, userId, OrderStatus.PENDING, address, items, discount, total, customerNote, now, now, null);
     }
 
     public Order cancelByCustomer() {
@@ -83,11 +97,11 @@ public class Order {
     }
 
     private Order withStatus(OrderStatus nextStatus) {
-        return new Order(id, userId, nextStatus, address, items, total, customerNote, createdAt, Instant.now(), payment);
+        return new Order(id, userId, nextStatus, address, items, discount, total, customerNote, createdAt, Instant.now(), payment);
     }
 
     public Order withPayment(PaymentSummary payment) {
-        return new Order(id, userId, status, address, items, total, customerNote, createdAt, updatedAt, payment);
+        return new Order(id, userId, status, address, items, discount, total, customerNote, createdAt, updatedAt, payment);
     }
 
     private static BigDecimal requireMoney(BigDecimal value) {
@@ -124,6 +138,24 @@ public class Order {
 
     public List<OrderItemSnapshot> items() {
         return items;
+    }
+
+    public OrderDiscountSnapshot discount() {
+        return discount;
+    }
+
+    public BigDecimal subtotalBeforeDiscount() {
+        if (discount != null) {
+            return discount.subtotalBeforeDiscount();
+        }
+        return total;
+    }
+
+    public BigDecimal discountAmount() {
+        if (discount != null) {
+            return discount.discountAmount();
+        }
+        return BigDecimal.ZERO;
     }
 
     public BigDecimal total() {

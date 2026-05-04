@@ -2,8 +2,10 @@ package com.foodordering.ordering.infrastructure.persistence;
 
 import com.foodordering.ordering.domain.Order;
 import com.foodordering.ordering.domain.OrderAddressSnapshot;
+import com.foodordering.ordering.domain.OrderDiscountSnapshot;
 import com.foodordering.ordering.domain.OrderItemSnapshot;
 import com.foodordering.ordering.domain.OrderToppingSnapshot;
+import java.math.BigDecimal;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -25,6 +27,14 @@ public class OrderPersistenceMapper {
         entity.setLongitude(order.address().longitude());
         entity.replaceItems(order.items().stream().map(this::toItemEntity).toList());
         entity.setTotal(order.total());
+        entity.setSubtotalBeforeDiscount(order.subtotalBeforeDiscount());
+        entity.setDiscountAmount(order.discountAmount());
+        if (order.discount() != null) {
+            entity.setCouponId(order.discount().couponId());
+            entity.setCouponCode(order.discount().couponCode());
+            entity.setDiscountType(order.discount().discountType());
+            entity.setDiscountValue(order.discount().discountValue());
+        }
         entity.setCustomerNote(order.customerNote());
         entity.setCreatedAt(order.createdAt());
         entity.setUpdatedAt(order.updatedAt());
@@ -48,10 +58,27 @@ public class OrderPersistenceMapper {
                         entity.getLongitude()
                 ),
                 entity.getItems().stream().map(this::toItemDomain).toList(),
+                toDiscountDomain(entity),
                 entity.getTotal(),
                 entity.getCustomerNote(),
                 entity.getCreatedAt(),
-                entity.getUpdatedAt()
+                entity.getUpdatedAt(),
+                null
+        );
+    }
+
+    private OrderDiscountSnapshot toDiscountDomain(OrderEntity entity) {
+        if (entity.getCouponId() == null) {
+            return null;
+        }
+        return new OrderDiscountSnapshot(
+                entity.getCouponId(),
+                entity.getCouponCode(),
+                entity.getDiscountType(),
+                entity.getDiscountValue(),
+                entity.getSubtotalBeforeDiscount() == null ? entity.getTotal() : entity.getSubtotalBeforeDiscount(),
+                entity.getDiscountAmount() == null ? BigDecimal.ZERO : entity.getDiscountAmount(),
+                entity.getTotal()
         );
     }
 
