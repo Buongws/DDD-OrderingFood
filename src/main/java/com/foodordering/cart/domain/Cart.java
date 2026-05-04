@@ -68,6 +68,10 @@ public class Cart {
         return withItems(changedItems);
     }
 
+    public Cart clearItems() {
+        return withItems(List.of());
+    }
+
     private Cart withItems(List<CartItem> changedItems) {
         return new Cart(
                 id,

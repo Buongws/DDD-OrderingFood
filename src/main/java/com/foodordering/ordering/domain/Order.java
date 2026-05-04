@@ -1,0 +1,122 @@
+package com.foodordering.ordering.domain;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.Objects;
+
+public class Order {
+
+    private final Long id;
+    private final Long userId;
+    private final OrderStatus status;
+    private final OrderAddressSnapshot address;
+    private final List<OrderItemSnapshot> items;
+    private final BigDecimal total;
+    private final String customerNote;
+    private final Instant createdAt;
+    private final Instant updatedAt;
+
+    public Order(
+            Long id,
+            Long userId,
+            OrderStatus status,
+            OrderAddressSnapshot address,
+            List<OrderItemSnapshot> items,
+            BigDecimal total,
+            String customerNote,
+            Instant createdAt,
+            Instant updatedAt
+    ) {
+        this.id = id;
+        this.userId = Objects.requireNonNull(userId, "userId must not be null");
+        this.status = Objects.requireNonNull(status, "status must not be null");
+        this.address = Objects.requireNonNull(address, "address must not be null");
+        this.items = List.copyOf(Objects.requireNonNull(items, "items must not be null"));
+        if (this.items.isEmpty()) {
+            throw new InvalidOrderOperationException("Order must contain at least one item");
+        }
+        this.total = requireMoney(total);
+        this.customerNote = normalizeOptionalText(customerNote);
+        this.createdAt = Objects.requireNonNull(createdAt, "createdAt must not be null");
+        this.updatedAt = Objects.requireNonNull(updatedAt, "updatedAt must not be null");
+    }
+
+    public static Order create(Long userId, OrderAddressSnapshot address, List<OrderItemSnapshot> items, String customerNote) {
+        Instant now = Instant.now();
+        BigDecimal total = items.stream()
+                .map(OrderItemSnapshot::subtotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new Order(null, userId, OrderStatus.PENDING, address, items, total, customerNote, now, now);
+    }
+
+    public Order cancelByCustomer() {
+        if (!status.canCustomerCancel()) {
+            throw new InvalidOrderOperationException("Only pending orders can be cancelled by customers");
+        }
+        return withStatus(OrderStatus.CANCELLED);
+    }
+
+    public Order updateStatus(OrderStatus nextStatus) {
+        if (!status.canTransitionTo(nextStatus)) {
+            throw new InvalidOrderOperationException("Order status transition is not allowed");
+        }
+        return withStatus(nextStatus);
+    }
+
+    private Order withStatus(OrderStatus nextStatus) {
+        return new Order(id, userId, nextStatus, address, items, total, customerNote, createdAt, Instant.now());
+    }
+
+    private static BigDecimal requireMoney(BigDecimal value) {
+        BigDecimal money = Objects.requireNonNull(value, "total must not be null");
+        if (money.compareTo(BigDecimal.ZERO) < 0) {
+            throw new InvalidOrderOperationException("Order total must not be negative");
+        }
+        return money;
+    }
+
+    private static String normalizeOptionalText(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    public Long id() {
+        return id;
+    }
+
+    public Long userId() {
+        return userId;
+    }
+
+    public OrderStatus status() {
+        return status;
+    }
+
+    public OrderAddressSnapshot address() {
+        return address;
+    }
+
+    public List<OrderItemSnapshot> items() {
+        return items;
+    }
+
+    public BigDecimal total() {
+        return total;
+    }
+
+    public String customerNote() {
+        return customerNote;
+    }
+
+    public Instant createdAt() {
+        return createdAt;
+    }
+
+    public Instant updatedAt() {
+        return updatedAt;
+    }
+}
