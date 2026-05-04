@@ -7,7 +7,7 @@ import org.springframework.data.domain.Page;
 
 public interface OrderService {
 
-    Order createOrder(String email, Long addressId, String customerNote);
+    Order createOrder(String email, Long addressId, String customerNote, String couponCode);
 
     Page<Order> listCustomerOrders(String email, int page, int size);
 

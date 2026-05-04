@@ -8,6 +8,9 @@ public record CreateOrderRequest(
         Long addressId,
 
         @Size(max = 500)
-        String customerNote
+        String customerNote,
+
+        @Size(max = 60)
+        String couponCode
 ) {
 }

@@ -16,6 +16,9 @@ import com.foodordering.ordering.domain.InvalidOrderOperationException;
 import com.foodordering.ordering.domain.OrderNotFoundException;
 import com.foodordering.payment.domain.InvalidPaymentOperationException;
 import com.foodordering.payment.domain.PaymentNotFoundException;
+import com.foodordering.promotion.domain.CouponNotFoundException;
+import com.foodordering.promotion.domain.DuplicateCouponCodeException;
+import com.foodordering.promotion.domain.InvalidCouponOperationException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import java.util.stream.Collectors;
@@ -43,8 +46,8 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.BAD_REQUEST, message, request);
     }
 
-    @ExceptionHandler(DuplicateEmailException.class)
-    public ResponseEntity<ErrorResponse> handleDuplicateEmail(DuplicateEmailException exception, HttpServletRequest request) {
+    @ExceptionHandler({DuplicateEmailException.class, DuplicateCouponCodeException.class})
+    public ResponseEntity<ErrorResponse> handleConflict(RuntimeException exception, HttpServletRequest request) {
         return error(HttpStatus.CONFLICT, exception.getMessage(), request);
     }
 
@@ -58,6 +61,7 @@ public class GlobalExceptionHandler {
             CartItemNotFoundException.class,
             OrderNotFoundException.class,
             PaymentNotFoundException.class,
+            CouponNotFoundException.class,
             CustomerAddressNotFoundException.class,
             CategoryNotFoundException.class,
             ProductNotFoundException.class,
@@ -72,7 +76,8 @@ public class GlobalExceptionHandler {
             InvalidCatalogOperationException.class,
             InvalidCartOperationException.class,
             InvalidOrderOperationException.class,
-            InvalidPaymentOperationException.class
+            InvalidPaymentOperationException.class,
+            InvalidCouponOperationException.class
     })
     public ResponseEntity<ErrorResponse> handleInvalidOperation(
             RuntimeException exception,
