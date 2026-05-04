@@ -1,6 +1,7 @@
 package com.foodordering.catalog.api;
 
 import com.foodordering.catalog.api.dto.CategoryResponse;
+import com.foodordering.catalog.api.dto.ProductDetailResponse;
 import com.foodordering.catalog.api.dto.ProductResponse;
 import com.foodordering.catalog.api.mapper.CategoryApiMapper;
 import com.foodordering.catalog.api.mapper.ProductApiMapper;
@@ -64,21 +65,24 @@ public class PublicCatalogController {
     @GetMapping(ApiPaths.PRODUCTS)
     @Operation(summary = "List available catalog products")
     public ApiResponse<PageResponse<ProductResponse>> listProducts(
+            @RequestParam(required = false) Long categoryId,
+            @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "" + PageableFactory.DEFAULT_PAGE) int page,
             @RequestParam(defaultValue = "" + PageableFactory.DEFAULT_SIZE) int size
     ) {
         return ApiResponse.success(
                 "Catalog products",
-                PageResponse.from(productService.listPublicProducts(page, size).map(productMapper::toResponse))
+                PageResponse.from(productService.searchPublicProducts(categoryId, keyword, page, size)
+                        .map(productMapper::toResponse))
         );
     }
 
     @GetMapping(ApiPaths.PRODUCTS + "/{productId}")
     @Operation(summary = "Get an available catalog product")
-    public ApiResponse<ProductResponse> getProduct(@PathVariable Long productId) {
+    public ApiResponse<ProductDetailResponse> getProduct(@PathVariable Long productId) {
         return ApiResponse.success(
                 "Catalog product",
-                productMapper.toResponse(productService.getPublicProduct(productId))
+                productMapper.toDetailResponse(productService.getPublicProductDetails(productId))
         );
     }
 }

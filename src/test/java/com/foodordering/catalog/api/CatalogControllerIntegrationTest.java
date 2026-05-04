@@ -13,6 +13,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.foodordering.catalog.infrastructure.persistence.SpringDataCategoryRepository;
 import com.foodordering.catalog.infrastructure.persistence.SpringDataProductRepository;
+import com.foodordering.catalog.infrastructure.persistence.SpringDataProductToppingRepository;
+import com.foodordering.catalog.infrastructure.persistence.SpringDataProductVariantRepository;
 import com.foodordering.identity.domain.Role;
 import com.foodordering.identity.infrastructure.persistence.SpringDataPasswordResetTokenRepository;
 import com.foodordering.identity.infrastructure.persistence.SpringDataRefreshTokenRepository;
@@ -47,6 +49,12 @@ class CatalogControllerIntegrationTest {
     private SpringDataProductRepository productRepository;
 
     @Autowired
+    private SpringDataProductVariantRepository variantRepository;
+
+    @Autowired
+    private SpringDataProductToppingRepository toppingRepository;
+
+    @Autowired
     private SpringDataCategoryRepository categoryRepository;
 
     @Autowired
@@ -60,6 +68,8 @@ class CatalogControllerIntegrationTest {
 
     @BeforeEach
     void cleanDatabase() {
+        toppingRepository.deleteAll();
+        variantRepository.deleteAll();
         productRepository.deleteAll();
         categoryRepository.deleteAll();
         passwordResetTokenRepository.deleteAll();
@@ -216,6 +226,118 @@ class CatalogControllerIntegrationTest {
                 .andExpect(jsonPath("$.message").value("Product category must be active"));
     }
 
+    @Test
+    void productDetailExposesAvailableVariantsAndRequiredOptionalToppings() throws Exception {
+        String adminToken = adminAccessToken("admin@example.com");
+        long categoryId = createCategory(adminToken, "Pizza", "Pizza menu", 1, true);
+        long productId = createProduct(adminToken, categoryId, "Margherita", "Cheese pizza", "89000.00", true);
+
+        long smallVariantId = createVariant(adminToken, productId, "Small", "0.00", true, 1);
+        createVariant(adminToken, productId, "Large", "30000.00", true, 2);
+        createVariant(adminToken, productId, "Hidden", "50000.00", false, 3);
+        createTopping(adminToken, productId, "Cheese level", "0.00", true, true, 1);
+        long mushroomId = createTopping(adminToken, productId, "Mushroom", "12000.00", false, true, 2);
+        createTopping(adminToken, productId, "Archived sauce", "5000.00", false, false, 3);
+
+        mockMvc.perform(get(PUBLIC_PRODUCTS + "/" + productId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.variants", hasSize(2)))
+                .andExpect(jsonPath("$.data.variants[0].id").value(smallVariantId))
+                .andExpect(jsonPath("$.data.variants[0].additionalPrice").value(0.00))
+                .andExpect(jsonPath("$.data.variants[0].currency").value("VND"))
+                .andExpect(jsonPath("$.data.variants[1].name").value("Large"))
+                .andExpect(jsonPath("$.data.toppings", hasSize(2)))
+                .andExpect(jsonPath("$.data.toppings[0].name").value("Cheese level"))
+                .andExpect(jsonPath("$.data.toppings[0].required").value(true))
+                .andExpect(jsonPath("$.data.toppings[1].id").value(mushroomId))
+                .andExpect(jsonPath("$.data.toppings[1].required").value(false))
+                .andExpect(jsonPath("$.data.toppings[1].additionalPrice").value(12000.00));
+    }
+
+    @Test
+    void adminCanUpdateAndDeactivateProductOptions() throws Exception {
+        String adminToken = adminAccessToken("admin@example.com");
+        long categoryId = createCategory(adminToken, "Coffee", "Coffee menu", 1, true);
+        long productId = createProduct(adminToken, categoryId, "Latte", "Milk coffee", "55000.00", true);
+        long variantId = createVariant(adminToken, productId, "Regular", "0.00", true, 1);
+        long toppingId = createTopping(adminToken, productId, "Extra shot", "15000.00", false, true, 1);
+
+        mockMvc.perform(put(ADMIN_PRODUCTS + "/" + productId + "/variants/" + variantId)
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(variantJson("Large", "10000.00", true, 2)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.name").value("Large"))
+                .andExpect(jsonPath("$.data.additionalPrice").value(10000.00));
+
+        mockMvc.perform(put(ADMIN_PRODUCTS + "/" + productId + "/toppings/" + toppingId)
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(toppingJson("Sweetness", "0.00", true, true, 2)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.required").value(true));
+
+        mockMvc.perform(delete(ADMIN_PRODUCTS + "/" + productId + "/variants/" + variantId)
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(delete(ADMIN_PRODUCTS + "/" + productId + "/toppings/" + toppingId)
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get(PUBLIC_PRODUCTS + "/" + productId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.variants", hasSize(0)))
+                .andExpect(jsonPath("$.data.toppings", hasSize(0)));
+    }
+
+    @Test
+    void optionValidationRejectsNegativeAdditionalPrices() throws Exception {
+        String adminToken = adminAccessToken("admin@example.com");
+        long categoryId = createCategory(adminToken, "Tea", "Tea menu", 1, true);
+        long productId = createProduct(adminToken, categoryId, "Green Tea", "Jasmine green tea", "30000.00", true);
+
+        mockMvc.perform(post(ADMIN_PRODUCTS + "/" + productId + "/variants")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(variantJson("Large", "-1.00", true, 1)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+
+        mockMvc.perform(post(ADMIN_PRODUCTS + "/" + productId + "/toppings")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(toppingJson("Honey", "-5000.00", false, true, 1)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    void publicProductSearchFiltersByKeywordAndCategoryWithPaginationMetadata() throws Exception {
+        String adminToken = adminAccessToken("admin@example.com");
+        long drinksId = createCategory(adminToken, "Drinks", "Drink menu", 1, true);
+        long mealsId = createCategory(adminToken, "Meals", "Meal menu", 2, true);
+        createProduct(adminToken, drinksId, "Iced Coffee", "Vietnamese coffee", "35000.00", true);
+        createProduct(adminToken, drinksId, "Hot Coffee", "Warm coffee", "30000.00", true);
+        createProduct(adminToken, mealsId, "Coffee Cake", "Dessert", "45000.00", true);
+        createProduct(adminToken, drinksId, "Hidden Coffee", "Unavailable", "25000.00", false);
+
+        mockMvc.perform(get(PUBLIC_PRODUCTS)
+                        .param("categoryId", String.valueOf(drinksId))
+                        .param("keyword", "coffee")
+                        .param("page", "0")
+                        .param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items", hasSize(1)))
+                .andExpect(jsonPath("$.data.items[0].categoryId").value(drinksId))
+                .andExpect(jsonPath("$.data.page").value(0))
+                .andExpect(jsonPath("$.data.size").value(1))
+                .andExpect(jsonPath("$.data.totalElements").value(2))
+                .andExpect(jsonPath("$.data.totalPages").value(2))
+                .andExpect(jsonPath("$.data.first").value(true))
+                .andExpect(jsonPath("$.data.last").value(false));
+    }
+
     private long createCategory(
             String accessToken,
             String name,
@@ -244,6 +366,41 @@ class CatalogControllerIntegrationTest {
                         .header("Authorization", "Bearer " + accessToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(productJson(categoryId, name, description, basePrice, available)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        return responseDataId(result);
+    }
+
+    private long createVariant(
+            String accessToken,
+            long productId,
+            String name,
+            String additionalPrice,
+            boolean available,
+            int displayOrder
+    ) throws Exception {
+        MvcResult result = mockMvc.perform(post(ADMIN_PRODUCTS + "/" + productId + "/variants")
+                        .header("Authorization", "Bearer " + accessToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(variantJson(name, additionalPrice, available, displayOrder)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        return responseDataId(result);
+    }
+
+    private long createTopping(
+            String accessToken,
+            long productId,
+            String name,
+            String additionalPrice,
+            boolean required,
+            boolean available,
+            int displayOrder
+    ) throws Exception {
+        MvcResult result = mockMvc.perform(post(ADMIN_PRODUCTS + "/" + productId + "/toppings")
+                        .header("Authorization", "Bearer " + accessToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(toppingJson(name, additionalPrice, required, available, displayOrder)))
                 .andExpect(status().isCreated())
                 .andReturn();
         return responseDataId(result);
@@ -317,5 +474,34 @@ class CatalogControllerIntegrationTest {
                   "available": %s
                 }
                 """.formatted(categoryId, name, description, basePrice, name.toLowerCase().replace(" ", "-"), available);
+    }
+
+    private String variantJson(String name, String additionalPrice, boolean available, int displayOrder) {
+        return """
+                {
+                  "name": "%s",
+                  "additionalPrice": %s,
+                  "available": %s,
+                  "displayOrder": %d
+                }
+                """.formatted(name, additionalPrice, available, displayOrder);
+    }
+
+    private String toppingJson(
+            String name,
+            String additionalPrice,
+            boolean required,
+            boolean available,
+            int displayOrder
+    ) {
+        return """
+                {
+                  "name": "%s",
+                  "additionalPrice": %s,
+                  "required": %s,
+                  "available": %s,
+                  "displayOrder": %d
+                }
+                """.formatted(name, additionalPrice, required, available, displayOrder);
     }
 }

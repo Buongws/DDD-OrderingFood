@@ -3,6 +3,8 @@ package com.foodordering.shared.exception;
 import com.foodordering.catalog.domain.CategoryNotFoundException;
 import com.foodordering.catalog.domain.InvalidCatalogOperationException;
 import com.foodordering.catalog.domain.ProductNotFoundException;
+import com.foodordering.catalog.domain.ProductToppingNotFoundException;
+import com.foodordering.catalog.domain.ProductVariantNotFoundException;
 import com.foodordering.customer.domain.CustomerAddressNotFoundException;
 import com.foodordering.identity.domain.DuplicateEmailException;
 import com.foodordering.identity.domain.InvalidCredentialsException;
@@ -49,7 +51,9 @@ public class GlobalExceptionHandler {
             UserNotFoundException.class,
             CustomerAddressNotFoundException.class,
             CategoryNotFoundException.class,
-            ProductNotFoundException.class
+            ProductNotFoundException.class,
+            ProductVariantNotFoundException.class,
+            ProductToppingNotFoundException.class
     })
     public ResponseEntity<ErrorResponse> handleNotFound(RuntimeException exception, HttpServletRequest request) {
         return error(HttpStatus.NOT_FOUND, exception.getMessage(), request);
