@@ -2,11 +2,17 @@ package com.foodordering.catalog.api;
 
 import com.foodordering.catalog.api.dto.CategoryRequest;
 import com.foodordering.catalog.api.dto.CategoryResponse;
+import com.foodordering.catalog.api.dto.ProductToppingRequest;
+import com.foodordering.catalog.api.dto.ProductToppingResponse;
 import com.foodordering.catalog.api.dto.ProductRequest;
 import com.foodordering.catalog.api.dto.ProductResponse;
+import com.foodordering.catalog.api.dto.ProductVariantRequest;
+import com.foodordering.catalog.api.dto.ProductVariantResponse;
 import com.foodordering.catalog.api.mapper.CategoryApiMapper;
 import com.foodordering.catalog.api.mapper.ProductApiMapper;
+import com.foodordering.catalog.api.mapper.ProductOptionApiMapper;
 import com.foodordering.catalog.application.CategoryService;
+import com.foodordering.catalog.application.ProductOptionService;
 import com.foodordering.catalog.application.ProductService;
 import com.foodordering.shared.api.ApiResponse;
 import com.foodordering.shared.api.PageResponse;
@@ -34,19 +40,25 @@ public class AdminCatalogController {
 
     private final CategoryService categoryService;
     private final ProductService productService;
+    private final ProductOptionService productOptionService;
     private final CategoryApiMapper categoryMapper;
     private final ProductApiMapper productMapper;
+    private final ProductOptionApiMapper productOptionMapper;
 
     public AdminCatalogController(
             CategoryService categoryService,
             ProductService productService,
+            ProductOptionService productOptionService,
             CategoryApiMapper categoryMapper,
-            ProductApiMapper productMapper
+            ProductApiMapper productMapper,
+            ProductOptionApiMapper productOptionMapper
     ) {
         this.categoryService = categoryService;
         this.productService = productService;
+        this.productOptionService = productOptionService;
         this.categoryMapper = categoryMapper;
         this.productMapper = productMapper;
+        this.productOptionMapper = productOptionMapper;
     }
 
     @GetMapping(ApiPaths.CATEGORIES)
@@ -169,5 +181,95 @@ public class AdminCatalogController {
     public ApiResponse<Void> deleteProduct(@PathVariable Long productId) {
         productService.deactivateProduct(productId);
         return ApiResponse.success("Product deactivated", null);
+    }
+
+    @PostMapping(ApiPaths.PRODUCTS + "/{productId}/variants")
+    @Operation(summary = "Create a product variant")
+    public ResponseEntity<ApiResponse<ProductVariantResponse>> createVariant(
+            @PathVariable Long productId,
+            @Valid @RequestBody ProductVariantRequest request
+    ) {
+        ProductVariantResponse response = productOptionMapper.toResponse(productOptionService.createVariant(
+                productId,
+                request.name(),
+                request.additionalPrice(),
+                request.availableOrDefault(),
+                request.displayOrder()
+        ));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success("Product variant created", response));
+    }
+
+    @PutMapping(ApiPaths.PRODUCTS + "/{productId}/variants/{variantId}")
+    @Operation(summary = "Update a product variant")
+    public ApiResponse<ProductVariantResponse> updateVariant(
+            @PathVariable Long productId,
+            @PathVariable Long variantId,
+            @Valid @RequestBody ProductVariantRequest request
+    ) {
+        return ApiResponse.success(
+                "Product variant updated",
+                productOptionMapper.toResponse(productOptionService.updateVariant(
+                        productId,
+                        variantId,
+                        request.name(),
+                        request.additionalPrice(),
+                        request.availableOrDefault(),
+                        request.displayOrder()
+                ))
+        );
+    }
+
+    @DeleteMapping(ApiPaths.PRODUCTS + "/{productId}/variants/{variantId}")
+    @Operation(summary = "Deactivate a product variant")
+    public ApiResponse<Void> deleteVariant(@PathVariable Long productId, @PathVariable Long variantId) {
+        productOptionService.deactivateVariant(productId, variantId);
+        return ApiResponse.success("Product variant deactivated", null);
+    }
+
+    @PostMapping(ApiPaths.PRODUCTS + "/{productId}/toppings")
+    @Operation(summary = "Create a product topping")
+    public ResponseEntity<ApiResponse<ProductToppingResponse>> createTopping(
+            @PathVariable Long productId,
+            @Valid @RequestBody ProductToppingRequest request
+    ) {
+        ProductToppingResponse response = productOptionMapper.toResponse(productOptionService.createTopping(
+                productId,
+                request.name(),
+                request.additionalPrice(),
+                request.requiredOrDefault(),
+                request.availableOrDefault(),
+                request.displayOrder()
+        ));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success("Product topping created", response));
+    }
+
+    @PutMapping(ApiPaths.PRODUCTS + "/{productId}/toppings/{toppingId}")
+    @Operation(summary = "Update a product topping")
+    public ApiResponse<ProductToppingResponse> updateTopping(
+            @PathVariable Long productId,
+            @PathVariable Long toppingId,
+            @Valid @RequestBody ProductToppingRequest request
+    ) {
+        return ApiResponse.success(
+                "Product topping updated",
+                productOptionMapper.toResponse(productOptionService.updateTopping(
+                        productId,
+                        toppingId,
+                        request.name(),
+                        request.additionalPrice(),
+                        request.requiredOrDefault(),
+                        request.availableOrDefault(),
+                        request.displayOrder()
+                ))
+        );
+    }
+
+    @DeleteMapping(ApiPaths.PRODUCTS + "/{productId}/toppings/{toppingId}")
+    @Operation(summary = "Deactivate a product topping")
+    public ApiResponse<Void> deleteTopping(@PathVariable Long productId, @PathVariable Long toppingId) {
+        productOptionService.deactivateTopping(productId, toppingId);
+        return ApiResponse.success("Product topping deactivated", null);
     }
 }

@@ -10,6 +10,8 @@ public interface ProductRepository {
 
     Page<Product> findAllPublic(Pageable pageable);
 
+    Page<Product> searchPublic(Long categoryId, String keyword, Pageable pageable);
+
     Optional<Product> findById(Long id);
 
     Optional<Product> findPublicById(Long id);

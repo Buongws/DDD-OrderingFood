@@ -5,8 +5,11 @@ import com.foodordering.catalog.domain.CategoryNotFoundException;
 import com.foodordering.catalog.domain.CategoryRepository;
 import com.foodordering.catalog.domain.InvalidCatalogOperationException;
 import com.foodordering.catalog.domain.Product;
+import com.foodordering.catalog.domain.ProductDetails;
 import com.foodordering.catalog.domain.ProductNotFoundException;
 import com.foodordering.catalog.domain.ProductRepository;
+import com.foodordering.catalog.domain.ProductToppingRepository;
+import com.foodordering.catalog.domain.ProductVariantRepository;
 import com.foodordering.shared.util.PageableFactory;
 import java.math.BigDecimal;
 import org.springframework.data.domain.Page;
@@ -24,10 +27,19 @@ public class ProductServiceImpl implements ProductService {
 
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
+    private final ProductVariantRepository variantRepository;
+    private final ProductToppingRepository toppingRepository;
 
-    public ProductServiceImpl(ProductRepository productRepository, CategoryRepository categoryRepository) {
+    public ProductServiceImpl(
+            ProductRepository productRepository,
+            CategoryRepository categoryRepository,
+            ProductVariantRepository variantRepository,
+            ProductToppingRepository toppingRepository
+    ) {
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
+        this.variantRepository = variantRepository;
+        this.toppingRepository = toppingRepository;
     }
 
     @Override
@@ -38,9 +50,26 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional(readOnly = true)
+    public Page<Product> searchPublicProducts(Long categoryId, String keyword, int page, int size) {
+        return productRepository.searchPublic(categoryId, normalizeKeyword(keyword), PageableFactory.create(page, size, PRODUCT_SORT));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Product getPublicProduct(Long productId) {
         return productRepository.findPublicById(productId)
                 .orElseThrow(ProductNotFoundException::new);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ProductDetails getPublicProductDetails(Long productId) {
+        Product product = getPublicProduct(productId);
+        return new ProductDetails(
+                product,
+                variantRepository.findAllAvailableByProductId(product.id()),
+                toppingRepository.findAllAvailableByProductId(product.id())
+        );
     }
 
     @Override
@@ -102,5 +131,12 @@ public class ProductServiceImpl implements ProductService {
         if (!categoryRepository.existsActiveById(categoryId)) {
             throw new InvalidCatalogOperationException("Product category must be active");
         }
+    }
+
+    private String normalizeKeyword(String keyword) {
+        if (keyword == null || keyword.isBlank()) {
+            return null;
+        }
+        return keyword.trim().toLowerCase();
     }
 }

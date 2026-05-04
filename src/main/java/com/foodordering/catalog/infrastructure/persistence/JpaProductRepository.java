@@ -29,6 +29,11 @@ public class JpaProductRepository implements ProductRepository {
     }
 
     @Override
+    public Page<Product> searchPublic(Long categoryId, String keyword, Pageable pageable) {
+        return springDataRepository.searchPublic(categoryId, keyword, pageable).map(mapper::toDomain);
+    }
+
+    @Override
     public Optional<Product> findById(Long id) {
         return springDataRepository.findById(id).map(mapper::toDomain);
     }
