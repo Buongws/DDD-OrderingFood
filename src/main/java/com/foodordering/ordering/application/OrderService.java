@@ -2,6 +2,7 @@ package com.foodordering.ordering.application;
 
 import com.foodordering.ordering.domain.Order;
 import com.foodordering.ordering.domain.OrderStatus;
+import com.foodordering.payment.domain.PaymentStatus;
 import org.springframework.data.domain.Page;
 
 public interface OrderService {
@@ -19,4 +20,6 @@ public interface OrderService {
     Order getAdminOrder(Long orderId);
 
     Order updateAdminStatus(Long orderId, OrderStatus status);
+
+    Order updateAdminPaymentStatus(Long orderId, PaymentStatus status);
 }

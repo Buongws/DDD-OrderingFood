@@ -1,5 +1,6 @@
 package com.foodordering.ordering.domain;
 
+import com.foodordering.payment.domain.PaymentSummary;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -16,6 +17,7 @@ public class Order {
     private final String customerNote;
     private final Instant createdAt;
     private final Instant updatedAt;
+    private final PaymentSummary payment;
 
     public Order(
             Long id,
@@ -27,6 +29,21 @@ public class Order {
             String customerNote,
             Instant createdAt,
             Instant updatedAt
+    ) {
+        this(id, userId, status, address, items, total, customerNote, createdAt, updatedAt, null);
+    }
+
+    public Order(
+            Long id,
+            Long userId,
+            OrderStatus status,
+            OrderAddressSnapshot address,
+            List<OrderItemSnapshot> items,
+            BigDecimal total,
+            String customerNote,
+            Instant createdAt,
+            Instant updatedAt,
+            PaymentSummary payment
     ) {
         this.id = id;
         this.userId = Objects.requireNonNull(userId, "userId must not be null");
@@ -40,6 +57,7 @@ public class Order {
         this.customerNote = normalizeOptionalText(customerNote);
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt must not be null");
         this.updatedAt = Objects.requireNonNull(updatedAt, "updatedAt must not be null");
+        this.payment = payment;
     }
 
     public static Order create(Long userId, OrderAddressSnapshot address, List<OrderItemSnapshot> items, String customerNote) {
@@ -65,7 +83,11 @@ public class Order {
     }
 
     private Order withStatus(OrderStatus nextStatus) {
-        return new Order(id, userId, nextStatus, address, items, total, customerNote, createdAt, Instant.now());
+        return new Order(id, userId, nextStatus, address, items, total, customerNote, createdAt, Instant.now(), payment);
+    }
+
+    public Order withPayment(PaymentSummary payment) {
+        return new Order(id, userId, status, address, items, total, customerNote, createdAt, updatedAt, payment);
     }
 
     private static BigDecimal requireMoney(BigDecimal value) {
@@ -118,5 +140,9 @@ public class Order {
 
     public Instant updatedAt() {
         return updatedAt;
+    }
+
+    public PaymentSummary payment() {
+        return payment;
     }
 }

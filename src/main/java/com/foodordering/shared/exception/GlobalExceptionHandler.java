@@ -14,6 +14,8 @@ import com.foodordering.identity.domain.InvalidTokenException;
 import com.foodordering.identity.domain.UserNotFoundException;
 import com.foodordering.ordering.domain.InvalidOrderOperationException;
 import com.foodordering.ordering.domain.OrderNotFoundException;
+import com.foodordering.payment.domain.InvalidPaymentOperationException;
+import com.foodordering.payment.domain.PaymentNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import java.util.stream.Collectors;
@@ -55,6 +57,7 @@ public class GlobalExceptionHandler {
             UserNotFoundException.class,
             CartItemNotFoundException.class,
             OrderNotFoundException.class,
+            PaymentNotFoundException.class,
             CustomerAddressNotFoundException.class,
             CategoryNotFoundException.class,
             ProductNotFoundException.class,
@@ -68,7 +71,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({
             InvalidCatalogOperationException.class,
             InvalidCartOperationException.class,
-            InvalidOrderOperationException.class
+            InvalidOrderOperationException.class,
+            InvalidPaymentOperationException.class
     })
     public ResponseEntity<ErrorResponse> handleInvalidOperation(
             RuntimeException exception,
