@@ -1,5 +1,8 @@
 package com.foodordering.shared.exception;
 
+import com.foodordering.catalog.domain.CategoryNotFoundException;
+import com.foodordering.catalog.domain.InvalidCatalogOperationException;
+import com.foodordering.catalog.domain.ProductNotFoundException;
 import com.foodordering.customer.domain.CustomerAddressNotFoundException;
 import com.foodordering.identity.domain.DuplicateEmailException;
 import com.foodordering.identity.domain.InvalidCredentialsException;
@@ -42,9 +45,22 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.UNAUTHORIZED, exception.getMessage(), request);
     }
 
-    @ExceptionHandler({UserNotFoundException.class, CustomerAddressNotFoundException.class})
+    @ExceptionHandler({
+            UserNotFoundException.class,
+            CustomerAddressNotFoundException.class,
+            CategoryNotFoundException.class,
+            ProductNotFoundException.class
+    })
     public ResponseEntity<ErrorResponse> handleNotFound(RuntimeException exception, HttpServletRequest request) {
         return error(HttpStatus.NOT_FOUND, exception.getMessage(), request);
+    }
+
+    @ExceptionHandler(InvalidCatalogOperationException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidCatalogOperation(
+            InvalidCatalogOperationException exception,
+            HttpServletRequest request
+    ) {
+        return error(HttpStatus.BAD_REQUEST, exception.getMessage(), request);
     }
 
     @ExceptionHandler(AccessDeniedException.class)

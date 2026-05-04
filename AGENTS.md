@@ -45,6 +45,7 @@ APM_RULES {
 - Never return or persist plain-text passwords.
 - Use the shared success response envelope for successful API responses.
 - Use global exception handling for consistent error responses.
+- Use database-level pagination with safe page-size limits and deterministic sorting for list endpoints that can grow; include pagination metadata inside the shared success response envelope.
 
 ## Persistence and Local Development
 
