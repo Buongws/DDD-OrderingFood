@@ -1,5 +1,7 @@
 package com.foodordering.shared.exception;
 
+import com.foodordering.cart.domain.CartItemNotFoundException;
+import com.foodordering.cart.domain.InvalidCartOperationException;
 import com.foodordering.catalog.domain.CategoryNotFoundException;
 import com.foodordering.catalog.domain.InvalidCatalogOperationException;
 import com.foodordering.catalog.domain.ProductNotFoundException;
@@ -49,6 +51,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({
             UserNotFoundException.class,
+            CartItemNotFoundException.class,
             CustomerAddressNotFoundException.class,
             CategoryNotFoundException.class,
             ProductNotFoundException.class,
@@ -59,9 +62,9 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.NOT_FOUND, exception.getMessage(), request);
     }
 
-    @ExceptionHandler(InvalidCatalogOperationException.class)
-    public ResponseEntity<ErrorResponse> handleInvalidCatalogOperation(
-            InvalidCatalogOperationException exception,
+    @ExceptionHandler({InvalidCatalogOperationException.class, InvalidCartOperationException.class})
+    public ResponseEntity<ErrorResponse> handleInvalidOperation(
+            RuntimeException exception,
             HttpServletRequest request
     ) {
         return error(HttpStatus.BAD_REQUEST, exception.getMessage(), request);
