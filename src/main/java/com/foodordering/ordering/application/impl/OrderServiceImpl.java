@@ -25,6 +25,8 @@ import com.foodordering.ordering.domain.OrderNotFoundException;
 import com.foodordering.ordering.domain.OrderRepository;
 import com.foodordering.ordering.domain.OrderStatus;
 import com.foodordering.ordering.domain.OrderToppingSnapshot;
+import com.foodordering.payment.application.PaymentService;
+import com.foodordering.payment.domain.PaymentStatus;
 import com.foodordering.shared.util.EmailNormalizer;
 import com.foodordering.shared.util.PageableFactory;
 import java.math.BigDecimal;
@@ -54,6 +56,7 @@ public class OrderServiceImpl implements OrderService {
     private final ProductVariantRepository variantRepository;
     private final ProductToppingRepository toppingRepository;
     private final OrderRepository orderRepository;
+    private final PaymentService paymentService;
 
     public OrderServiceImpl(
             UserRepository userRepository,
@@ -62,7 +65,8 @@ public class OrderServiceImpl implements OrderService {
             ProductRepository productRepository,
             ProductVariantRepository variantRepository,
             ProductToppingRepository toppingRepository,
-            OrderRepository orderRepository
+            OrderRepository orderRepository,
+            PaymentService paymentService
     ) {
         this.userRepository = userRepository;
         this.addressRepository = addressRepository;
@@ -71,6 +75,7 @@ public class OrderServiceImpl implements OrderService {
         this.variantRepository = variantRepository;
         this.toppingRepository = toppingRepository;
         this.orderRepository = orderRepository;
+        this.paymentService = paymentService;
     }
 
     @Override
@@ -92,15 +97,17 @@ public class OrderServiceImpl implements OrderService {
                 customerNote
         );
         Order savedOrder = orderRepository.save(order);
+        paymentService.createCodPayment(savedOrder.id(), savedOrder.userId(), savedOrder.total());
         cartRepository.save(cart.clearItems());
-        return savedOrder;
+        return attachPayment(savedOrder);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<Order> listCustomerOrders(String email, int page, int size) {
         User user = currentUser(email);
-        return orderRepository.findAllByUserId(user.id(), PageableFactory.create(page, size, ORDER_HISTORY_SORT));
+        return orderRepository.findAllByUserId(user.id(), PageableFactory.create(page, size, ORDER_HISTORY_SORT))
+                .map(this::attachPayment);
     }
 
     @Override
@@ -108,6 +115,7 @@ public class OrderServiceImpl implements OrderService {
     public Order getCustomerOrder(String email, Long orderId) {
         User user = currentUser(email);
         return orderRepository.findByIdAndUserId(orderId, user.id())
+                .map(this::attachPayment)
                 .orElseThrow(OrderNotFoundException::new);
     }
 
@@ -117,19 +125,23 @@ public class OrderServiceImpl implements OrderService {
         User user = currentUser(email);
         Order order = orderRepository.findByIdAndUserId(orderId, user.id())
                 .orElseThrow(OrderNotFoundException::new);
-        return orderRepository.save(order.cancelByCustomer());
+        Order cancelledOrder = orderRepository.save(order.cancelByCustomer());
+        paymentService.cancelPendingForOrder(cancelledOrder.id());
+        return attachPayment(cancelledOrder);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<Order> listAdminOrders(int page, int size) {
-        return orderRepository.findAll(PageableFactory.create(page, size, ORDER_HISTORY_SORT));
+        return orderRepository.findAll(PageableFactory.create(page, size, ORDER_HISTORY_SORT))
+                .map(this::attachPayment);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Order getAdminOrder(Long orderId) {
         return orderRepository.findById(orderId)
+                .map(this::attachPayment)
                 .orElseThrow(OrderNotFoundException::new);
     }
 
@@ -138,7 +150,23 @@ public class OrderServiceImpl implements OrderService {
     public Order updateAdminStatus(Long orderId, OrderStatus status) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(OrderNotFoundException::new);
-        return orderRepository.save(order.updateStatus(status));
+        Order updatedOrder = orderRepository.save(order.updateStatus(status));
+        if (status == OrderStatus.CANCELLED) {
+            paymentService.cancelPendingForOrder(updatedOrder.id());
+        }
+        if (status == OrderStatus.COMPLETED) {
+            paymentService.markPaidIfPending(updatedOrder.id());
+        }
+        return attachPayment(updatedOrder);
+    }
+
+    @Override
+    @Transactional
+    public Order updateAdminPaymentStatus(Long orderId, PaymentStatus status) {
+        orderRepository.findById(orderId)
+                .orElseThrow(OrderNotFoundException::new);
+        paymentService.updateStatusForOrder(orderId, status);
+        return getAdminOrder(orderId);
     }
 
     private OrderAddressSnapshot snapshotAddress(CustomerAddress address) {
@@ -209,5 +237,11 @@ public class OrderServiceImpl implements OrderService {
     private User currentUser(String email) {
         return userRepository.findByEmail(EmailNormalizer.normalize(email))
                 .orElseThrow(() -> new UserNotFoundException(email));
+    }
+
+    private Order attachPayment(Order order) {
+        return paymentService.findSummaryByOrderId(order.id())
+                .map(order::withPayment)
+                .orElse(order);
     }
 }

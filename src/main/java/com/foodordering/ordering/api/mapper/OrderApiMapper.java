@@ -10,10 +10,17 @@ import com.foodordering.ordering.domain.Order;
 import com.foodordering.ordering.domain.OrderAddressSnapshot;
 import com.foodordering.ordering.domain.OrderItemSnapshot;
 import com.foodordering.ordering.domain.OrderToppingSnapshot;
+import com.foodordering.payment.api.mapper.PaymentApiMapper;
 import org.springframework.stereotype.Component;
 
 @Component
 public class OrderApiMapper {
+
+    private final PaymentApiMapper paymentMapper;
+
+    public OrderApiMapper(PaymentApiMapper paymentMapper) {
+        this.paymentMapper = paymentMapper;
+    }
 
     public OrderSummaryResponse toSummaryResponse(Order order) {
         return new OrderSummaryResponse(
@@ -23,6 +30,7 @@ public class OrderApiMapper {
                 order.items().size(),
                 order.total(),
                 Product.CURRENCY,
+                paymentMapper.toResponse(order.payment()),
                 order.createdAt(),
                 order.updatedAt()
         );
@@ -37,6 +45,7 @@ public class OrderApiMapper {
                 order.items().stream().map(this::toItemResponse).toList(),
                 order.total(),
                 Product.CURRENCY,
+                paymentMapper.toResponse(order.payment()),
                 order.customerNote(),
                 order.createdAt(),
                 order.updatedAt()

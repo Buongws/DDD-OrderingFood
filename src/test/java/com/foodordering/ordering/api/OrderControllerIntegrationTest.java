@@ -22,6 +22,7 @@ import com.foodordering.identity.infrastructure.persistence.SpringDataPasswordRe
 import com.foodordering.identity.infrastructure.persistence.SpringDataRefreshTokenRepository;
 import com.foodordering.identity.infrastructure.persistence.SpringDataUserRepository;
 import com.foodordering.ordering.infrastructure.persistence.SpringDataOrderRepository;
+import com.foodordering.payment.infrastructure.persistence.SpringDataPaymentRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -54,6 +55,9 @@ class OrderControllerIntegrationTest {
     private SpringDataOrderRepository orderRepository;
 
     @Autowired
+    private SpringDataPaymentRepository paymentRepository;
+
+    @Autowired
     private SpringDataCartRepository cartRepository;
 
     @Autowired
@@ -82,6 +86,7 @@ class OrderControllerIntegrationTest {
 
     @BeforeEach
     void cleanDatabase() {
+        paymentRepository.deleteAll();
         orderRepository.deleteAll();
         cartRepository.deleteAll();
         addressRepository.deleteAll();
@@ -113,6 +118,9 @@ class OrderControllerIntegrationTest {
                                 """.formatted(addressId)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.status").value("PENDING"))
+                .andExpect(jsonPath("$.data.payment.method").value("COD"))
+                .andExpect(jsonPath("$.data.payment.status").value("PENDING"))
+                .andExpect(jsonPath("$.data.payment.amount").value(144000.00))
                 .andExpect(jsonPath("$.data.address.addressId").value(addressId))
                 .andExpect(jsonPath("$.data.address.recipientName").value("Customer User"))
                 .andExpect(jsonPath("$.data.address.streetAddress").value("12 Nguyen Trai"))
@@ -147,7 +155,10 @@ class OrderControllerIntegrationTest {
                 .andExpect(jsonPath("$.data.items[0].variantName").value("Large"))
                 .andExpect(jsonPath("$.data.items[0].toppings[1].toppingName").value("Egg"))
                 .andExpect(jsonPath("$.data.items[0].unitPrice").value(72000.00))
-                .andExpect(jsonPath("$.data.total").value(144000.00));
+                .andExpect(jsonPath("$.data.total").value(144000.00))
+                .andExpect(jsonPath("$.data.payment.method").value("COD"))
+                .andExpect(jsonPath("$.data.payment.status").value("PENDING"))
+                .andExpect(jsonPath("$.data.payment.amount").value(144000.00));
 
         mockMvc.perform(get(CART_PATH)
                         .header("Authorization", "Bearer " + token))
@@ -240,7 +251,8 @@ class OrderControllerIntegrationTest {
         mockMvc.perform(patch(ORDERS_PATH + "/" + pendingOrderId + "/cancel")
                         .header("Authorization", "Bearer " + customerToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.status").value("CANCELLED"));
+                .andExpect(jsonPath("$.data.status").value("CANCELLED"))
+                .andExpect(jsonPath("$.data.payment.status").value("CANCELLED"));
 
         long confirmedOrderId = createOrderWithCart(customerToken, fixture, addressId, 1);
         updateAdminStatus(adminToken, confirmedOrderId, "CONFIRMED")
@@ -280,7 +292,8 @@ class OrderControllerIntegrationTest {
         updateAdminStatus(adminToken, orderId, "SHIPPING").andExpect(status().isOk());
         updateAdminStatus(adminToken, orderId, "COMPLETED")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.status").value("COMPLETED"));
+                .andExpect(jsonPath("$.data.status").value("COMPLETED"))
+                .andExpect(jsonPath("$.data.payment.status").value("PAID"));
 
         updateAdminStatus(adminToken, orderId, "CANCELLED")
                 .andExpect(status().isBadRequest());
@@ -296,8 +309,58 @@ class OrderControllerIntegrationTest {
                 .andExpect(jsonPath("$.data.size").value(50));
     }
 
+    @Test
+    void adminCanUpdatePaymentStatusAndCustomerCannot() throws Exception {
+        CatalogFixture fixture = createCatalogFixture();
+        registerCustomer("customer@example.com", "StrongPassword123", "Customer User");
+        String customerToken = loginAccessToken("customer@example.com", "StrongPassword123");
+        String adminToken = adminAccessToken("admin@example.com");
+        long addressId = createAddress(customerToken, "Customer User", "1 Customer Street");
+        long orderId = createOrderWithCart(customerToken, fixture, addressId, 1);
+
+        updatePaymentStatus(customerToken, orderId, "PAID")
+                .andExpect(status().isForbidden());
+
+        updatePaymentStatus(adminToken, orderId, "PAID")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(orderId))
+                .andExpect(jsonPath("$.data.payment.method").value("COD"))
+                .andExpect(jsonPath("$.data.payment.status").value("PAID"))
+                .andExpect(jsonPath("$.data.payment.amount").value(72000.00));
+
+        updatePaymentStatus(adminToken, orderId, "FAILED")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Payment status transition is not allowed"));
+    }
+
+    @Test
+    void adminOrderCancellationCancelsPendingPayment() throws Exception {
+        CatalogFixture fixture = createCatalogFixture();
+        registerCustomer("customer@example.com", "StrongPassword123", "Customer User");
+        String customerToken = loginAccessToken("customer@example.com", "StrongPassword123");
+        String adminToken = adminAccessToken("admin@example.com");
+        long addressId = createAddress(customerToken, "Customer User", "1 Customer Street");
+        long orderId = createOrderWithCart(customerToken, fixture, addressId, 1);
+
+        updateAdminStatus(adminToken, orderId, "CANCELLED")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("CANCELLED"))
+                .andExpect(jsonPath("$.data.payment.status").value("CANCELLED"));
+    }
+
     private ResultActionsWithStatus updateAdminStatus(String accessToken, long orderId, String status) {
         return new ResultActionsWithStatus(() -> mockMvc.perform(patch(ADMIN_ORDERS_PATH + "/" + orderId + "/status")
+                .header("Authorization", "Bearer " + accessToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                          "status": "%s"
+                        }
+                        """.formatted(status))));
+    }
+
+    private ResultActionsWithStatus updatePaymentStatus(String accessToken, long orderId, String status) {
+        return new ResultActionsWithStatus(() -> mockMvc.perform(patch(ADMIN_ORDERS_PATH + "/" + orderId + "/payment-status")
                 .header("Authorization", "Bearer " + accessToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
