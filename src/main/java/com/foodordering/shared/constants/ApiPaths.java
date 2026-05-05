@@ -13,6 +13,7 @@ public final class ApiPaths {
     public static final String CATALOG = API_V1 + "/catalog";
     public static final String CART = API_V1 + "/cart";
     public static final String ORDERS = API_V1 + "/orders";
+    public static final String NOTIFICATIONS = API_V1 + "/notifications";
     public static final String COUPONS = API_V1 + "/coupons";
     public static final String ADMIN = API_V1 + "/admin";
     public static final String ADMIN_CATALOG = ADMIN + "/catalog";
