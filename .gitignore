@@ -1,1 +1,4 @@
 .apm/
+target/
+.idea/
+*.properties

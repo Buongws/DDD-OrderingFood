@@ -13,6 +13,8 @@ APM_RULES {
 
 - Organize modules around business domains such as identity, customer, catalog, cart, ordering, payment, promotion, review, notification, analytics, and shared.
 - Within a module, use `api`, `application`, `domain`, and `infrastructure` packages where useful.
+- Keep module API packages organized: controllers in `api`, request/response DTOs in module-local `api.dto`, and API mappers in module-local `api.mapper`.
+- Put cross-cutting constants in `shared.constants` and small reusable helpers in `shared.util`; avoid dumping domain-specific code into shared packages.
 - Keep controllers thin. Controllers should handle HTTP concerns and delegate use cases to the application layer.
 - Put orchestration in application services or use-case classes.
 - Put business rules in the domain layer where reasonable.
@@ -43,6 +45,7 @@ APM_RULES {
 - Never return or persist plain-text passwords.
 - Use the shared success response envelope for successful API responses.
 - Use global exception handling for consistent error responses.
+- Use database-level pagination with safe page-size limits and deterministic sorting for list endpoints that can grow; include pagination metadata inside the shared success response envelope.
 
 ## Persistence and Local Development
 
