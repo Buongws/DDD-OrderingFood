@@ -35,13 +35,13 @@ public class ProductEntity {
     @Column(nullable = false)
     private boolean available;
 
-    @Column(name = "average_rating", nullable = false, precision = 3, scale = 2)
+    @Column(name = "average_rating", nullable = false, precision = 3, scale = 2, columnDefinition = "numeric(3,2) default 0.00")
     private BigDecimal averageRating = BigDecimal.ZERO;
 
-    @Column(name = "review_count", nullable = false)
+    @Column(name = "review_count", nullable = false, columnDefinition = "integer default 0")
     private int reviewCount;
 
-    @Column(name = "rating_total", nullable = false)
+    @Column(name = "rating_total", nullable = false, columnDefinition = "integer default 0")
     private int ratingTotal;
 
     @Column(name = "created_at", nullable = false, updatable = false)
