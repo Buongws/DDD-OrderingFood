@@ -39,6 +39,11 @@ public class JpaOrderRepository implements OrderRepository {
     }
 
     @Override
+    public boolean existsCompletedOrderContainingProduct(Long userId, Long productId) {
+        return springDataRepository.existsCompletedOrderContainingProduct(userId, productId);
+    }
+
+    @Override
     public Order save(Order order) {
         return mapper.toDomain(springDataRepository.save(mapper.toEntity(order)));
     }

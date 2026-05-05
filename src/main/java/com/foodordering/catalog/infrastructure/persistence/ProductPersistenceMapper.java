@@ -15,6 +15,9 @@ public class ProductPersistenceMapper {
         entity.setBasePrice(product.basePrice());
         entity.setImageUrl(product.imageUrl());
         entity.setAvailable(product.available());
+        entity.setAverageRating(product.averageRating());
+        entity.setReviewCount(product.reviewCount());
+        entity.setRatingTotal(product.ratingTotal());
         entity.setCreatedAt(product.createdAt());
         entity.setUpdatedAt(product.updatedAt());
         return entity;
@@ -29,6 +32,9 @@ public class ProductPersistenceMapper {
                 entity.getBasePrice(),
                 entity.getImageUrl(),
                 entity.isAvailable(),
+                entity.getAverageRating(),
+                entity.getReviewCount(),
+                entity.getRatingTotal(),
                 entity.getCreatedAt(),
                 entity.getUpdatedAt()
         );

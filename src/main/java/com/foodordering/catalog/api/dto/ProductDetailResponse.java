@@ -13,6 +13,8 @@ public record ProductDetailResponse(
         String currency,
         String imageUrl,
         boolean available,
+        BigDecimal averageRating,
+        int reviewCount,
         Instant createdAt,
         Instant updatedAt,
         List<ProductVariantResponse> variants,

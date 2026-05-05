@@ -45,6 +45,7 @@ public class SecurityConfig {
                                 ApiPaths.AUTH_RESET_PASSWORD
                         ).permitAll()
                         .requestMatchers(HttpMethod.GET, ApiPaths.CATALOG_ALL).permitAll()
+                        .requestMatchers(HttpMethod.GET, ApiPaths.PRODUCT_REVIEWS_ALL).permitAll()
                         .requestMatchers(ApiPaths.SWAGGER_UI, ApiPaths.SWAGGER_UI_ALL, ApiPaths.API_DOCS_ALL).permitAll()
                         .requestMatchers(ApiPaths.ADMIN_ALL).hasRole("ADMIN")
                         .anyRequest().authenticated()

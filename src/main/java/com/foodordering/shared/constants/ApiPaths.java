@@ -29,6 +29,8 @@ public final class ApiPaths {
     public static final String ADDRESSES = "/addresses";
     public static final String CATEGORIES = "/categories";
     public static final String PRODUCTS = "/products";
+    public static final String PRODUCT_REVIEWS = API_V1 + PRODUCTS + "/{productId}/reviews";
+    public static final String PRODUCT_REVIEWS_ALL = API_V1 + PRODUCTS + "/*/reviews";
 
     public static final String AUTH_REGISTER = AUTH + REGISTER;
     public static final String AUTH_LOGIN = AUTH + LOGIN;
