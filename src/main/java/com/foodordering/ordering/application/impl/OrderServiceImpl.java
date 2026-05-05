@@ -16,6 +16,7 @@ import com.foodordering.customer.domain.CustomerAddressRepository;
 import com.foodordering.identity.domain.User;
 import com.foodordering.identity.domain.UserNotFoundException;
 import com.foodordering.identity.domain.UserRepository;
+import com.foodordering.notification.application.NotificationService;
 import com.foodordering.ordering.application.OrderService;
 import com.foodordering.ordering.domain.InvalidOrderOperationException;
 import com.foodordering.ordering.domain.Order;
@@ -61,6 +62,7 @@ public class OrderServiceImpl implements OrderService {
     private final OrderRepository orderRepository;
     private final PaymentService paymentService;
     private final PromotionService promotionService;
+    private final NotificationService notificationService;
 
     public OrderServiceImpl(
             UserRepository userRepository,
@@ -71,7 +73,8 @@ public class OrderServiceImpl implements OrderService {
             ProductToppingRepository toppingRepository,
             OrderRepository orderRepository,
             PaymentService paymentService,
-            PromotionService promotionService
+            PromotionService promotionService,
+            NotificationService notificationService
     ) {
         this.userRepository = userRepository;
         this.addressRepository = addressRepository;
@@ -82,6 +85,7 @@ public class OrderServiceImpl implements OrderService {
         this.orderRepository = orderRepository;
         this.paymentService = paymentService;
         this.promotionService = promotionService;
+        this.notificationService = notificationService;
     }
 
     @Override
@@ -145,6 +149,7 @@ public class OrderServiceImpl implements OrderService {
                 .orElseThrow(OrderNotFoundException::new);
         Order cancelledOrder = orderRepository.save(order.cancelByCustomer());
         paymentService.cancelPendingForOrder(cancelledOrder.id());
+        notificationService.notifyOrderCancelled(cancelledOrder);
         return attachPayment(cancelledOrder);
     }
 
@@ -174,6 +179,11 @@ public class OrderServiceImpl implements OrderService {
         }
         if (status == OrderStatus.COMPLETED) {
             paymentService.markPaidIfPending(updatedOrder.id());
+        }
+        if (status == OrderStatus.CANCELLED) {
+            notificationService.notifyOrderCancelled(updatedOrder);
+        } else {
+            notificationService.notifyOrderStatusUpdated(updatedOrder);
         }
         return attachPayment(updatedOrder);
     }

@@ -12,6 +12,8 @@ import com.foodordering.identity.domain.DuplicateEmailException;
 import com.foodordering.identity.domain.InvalidCredentialsException;
 import com.foodordering.identity.domain.InvalidTokenException;
 import com.foodordering.identity.domain.UserNotFoundException;
+import com.foodordering.notification.domain.InvalidNotificationOperationException;
+import com.foodordering.notification.domain.NotificationNotFoundException;
 import com.foodordering.ordering.domain.InvalidOrderOperationException;
 import com.foodordering.ordering.domain.OrderNotFoundException;
 import com.foodordering.payment.domain.InvalidPaymentOperationException;
@@ -70,7 +72,8 @@ public class GlobalExceptionHandler {
             ProductNotFoundException.class,
             ProductVariantNotFoundException.class,
             ProductToppingNotFoundException.class,
-            ProductReviewNotFoundException.class
+            ProductReviewNotFoundException.class,
+            NotificationNotFoundException.class
     })
     public ResponseEntity<ErrorResponse> handleNotFound(RuntimeException exception, HttpServletRequest request) {
         return error(HttpStatus.NOT_FOUND, exception.getMessage(), request);
@@ -82,7 +85,8 @@ public class GlobalExceptionHandler {
             InvalidOrderOperationException.class,
             InvalidPaymentOperationException.class,
             InvalidCouponOperationException.class,
-            InvalidReviewOperationException.class
+            InvalidReviewOperationException.class,
+            InvalidNotificationOperationException.class
     })
     public ResponseEntity<ErrorResponse> handleInvalidOperation(
             RuntimeException exception,
