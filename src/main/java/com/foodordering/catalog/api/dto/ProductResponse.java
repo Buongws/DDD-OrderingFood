@@ -12,6 +12,8 @@ public record ProductResponse(
         String currency,
         String imageUrl,
         boolean available,
+        BigDecimal averageRating,
+        int reviewCount,
         Instant createdAt,
         Instant updatedAt
 ) {

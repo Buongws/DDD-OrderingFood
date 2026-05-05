@@ -25,6 +25,8 @@ public class ProductApiMapper {
                 Product.CURRENCY,
                 product.imageUrl(),
                 product.available(),
+                product.averageRating(),
+                product.reviewCount(),
                 product.createdAt(),
                 product.updatedAt()
         );
@@ -41,6 +43,8 @@ public class ProductApiMapper {
                 Product.CURRENCY,
                 product.imageUrl(),
                 product.available(),
+                product.averageRating(),
+                product.reviewCount(),
                 product.createdAt(),
                 product.updatedAt(),
                 details.variants().stream().map(optionMapper::toResponse).toList(),

@@ -19,6 +19,9 @@ import com.foodordering.payment.domain.PaymentNotFoundException;
 import com.foodordering.promotion.domain.CouponNotFoundException;
 import com.foodordering.promotion.domain.DuplicateCouponCodeException;
 import com.foodordering.promotion.domain.InvalidCouponOperationException;
+import com.foodordering.review.domain.DuplicateProductReviewException;
+import com.foodordering.review.domain.InvalidReviewOperationException;
+import com.foodordering.review.domain.ProductReviewNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import java.util.stream.Collectors;
@@ -46,7 +49,7 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.BAD_REQUEST, message, request);
     }
 
-    @ExceptionHandler({DuplicateEmailException.class, DuplicateCouponCodeException.class})
+    @ExceptionHandler({DuplicateEmailException.class, DuplicateCouponCodeException.class, DuplicateProductReviewException.class})
     public ResponseEntity<ErrorResponse> handleConflict(RuntimeException exception, HttpServletRequest request) {
         return error(HttpStatus.CONFLICT, exception.getMessage(), request);
     }
@@ -66,7 +69,8 @@ public class GlobalExceptionHandler {
             CategoryNotFoundException.class,
             ProductNotFoundException.class,
             ProductVariantNotFoundException.class,
-            ProductToppingNotFoundException.class
+            ProductToppingNotFoundException.class,
+            ProductReviewNotFoundException.class
     })
     public ResponseEntity<ErrorResponse> handleNotFound(RuntimeException exception, HttpServletRequest request) {
         return error(HttpStatus.NOT_FOUND, exception.getMessage(), request);
@@ -77,7 +81,8 @@ public class GlobalExceptionHandler {
             InvalidCartOperationException.class,
             InvalidOrderOperationException.class,
             InvalidPaymentOperationException.class,
-            InvalidCouponOperationException.class
+            InvalidCouponOperationException.class,
+            InvalidReviewOperationException.class
     })
     public ResponseEntity<ErrorResponse> handleInvalidOperation(
             RuntimeException exception,

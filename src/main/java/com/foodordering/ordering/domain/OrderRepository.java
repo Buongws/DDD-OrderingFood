@@ -14,5 +14,7 @@ public interface OrderRepository {
 
     Optional<Order> findByIdAndUserId(Long id, Long userId);
 
+    boolean existsCompletedOrderContainingProduct(Long userId, Long productId);
+
     Order save(Order order);
 }
