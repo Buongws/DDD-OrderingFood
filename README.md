@@ -219,6 +219,38 @@ curl http://localhost:8080/api/v1/admin/analytics/revenue \
 
 Password reset tokens and refresh tokens are stored only as hashes. Because email delivery is not part of this backend, `forgot-password` returns the raw reset token in the API response for local development only.
 
+## Demo Seed Data
+
+A local demo seed script is available at `docs/demo-seed.sql`. It creates:
+
+- One ADMIN account and three CUSTOMER accounts.
+- Customer addresses.
+- Menu categories for milk tea, hamburgers, fried chicken, and sides.
+- Products with variants and optional toppings.
+- A few ready-to-test carts.
+- Demo coupons.
+
+Import it into the Docker PostgreSQL database after the app has started at least once so Hibernate has created the tables:
+
+```bash
+docker exec -i food-ordering-postgres psql -U foodapp -d food_ordering < docs/demo-seed.sql
+```
+
+All seeded accounts use this password:
+
+```text
+StrongPassword123
+```
+
+Useful demo logins:
+
+```text
+admin@demo.local
+linh@demo.local
+minh@demo.local
+thao@demo.local
+```
+
 ## Testing
 
 Run the full test suite:
