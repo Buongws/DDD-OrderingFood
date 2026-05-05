@@ -19,6 +19,7 @@ public final class ApiPaths {
     public static final String ADMIN_CATALOG = ADMIN + "/catalog";
     public static final String ADMIN_ORDERS = ADMIN + "/orders";
     public static final String ADMIN_COUPONS = ADMIN + "/coupons";
+    public static final String ADMIN_ANALYTICS = ADMIN + "/analytics";
 
     public static final String REGISTER = "/register";
     public static final String LOGIN = "/login";
