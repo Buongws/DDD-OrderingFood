@@ -1,22 +1,27 @@
 # Food Ordering Backend
 
-Backend-first Spring Boot API for a single-store food and drink ordering system. The current milestone contains the backend foundation and Identity/Auth only.
+Backend-first Spring Boot API for a single-store food and drink ordering system. The application is a modular monolith with domain packages for identity, customer addresses, catalog, cart, ordering, payment, promotion, reviews, notifications, analytics, and shared infrastructure.
 
-## Requirements
+## Stack
 
 - Java 21
-- Maven 3.9+
-- Docker and Docker Compose
+- Spring Boot 3
+- Spring Web, Spring Security, Spring Data JPA, Bean Validation
+- PostgreSQL for local/runtime persistence
+- H2 only for automated tests
+- Springdoc OpenAPI / Swagger UI
+- Maven
+- Docker Compose for local PostgreSQL
 
-## Local PostgreSQL
+## Local Setup
 
-Start PostgreSQL with Docker Compose:
+Start PostgreSQL:
 
 ```bash
 docker compose up -d
 ```
 
-Local database settings:
+The included `docker-compose.yml` starts PostgreSQL 16 with:
 
 - Database: `food_ordering`
 - Username: `foodapp`
@@ -24,7 +29,7 @@ Local database settings:
 - Host port: `5433`
 - JDBC URL: `jdbc:postgresql://localhost:5433/food_ordering`
 
-## Running the Backend
+Run the backend:
 
 ```bash
 mvn spring-boot:run
@@ -32,20 +37,28 @@ mvn spring-boot:run
 
 The API starts on `http://localhost:8080` by default.
 
-Swagger UI is available at:
+Swagger UI:
 
 ```text
 http://localhost:8080/swagger-ui.html
 ```
 
+OpenAPI JSON:
+
+```text
+http://localhost:8080/v3/api-docs
+```
+
 ## Configuration
 
-Local defaults live in `src/main/resources/application.yml`. Override secrets and environment-specific values outside local development with environment variables:
+Local defaults live in `src/main/resources/application.yml`. Override them with environment variables outside local development:
 
 ```bash
+export SERVER_PORT=8080
 export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5433/food_ordering
 export SPRING_DATASOURCE_USERNAME=foodapp
 export SPRING_DATASOURCE_PASSWORD=foodapp
+export SPRING_JPA_HIBERNATE_DDL_AUTO=update
 export JWT_SECRET=replace-with-a-long-random-secret-at-least-32-bytes
 export JWT_ACCESS_TOKEN_EXPIRATION=PT1H
 export REFRESH_TOKEN_EXPIRATION=P14D
@@ -55,7 +68,111 @@ export APP_CORS_ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5173
 
 Token expiration values use Java duration format, such as `PT15M`, `PT1H`, `PT8H`, or `P14D`.
 
-## Auth API Examples
+For early local development, Hibernate `ddl-auto=update` is used by default. Use a stricter value such as `validate` outside disposable local environments.
+
+## Architecture
+
+The code is organized by business domain under `com.foodordering`:
+
+- `identity`: registration, login, refresh tokens, logout, password reset, JWT-backed user lookup, current profile.
+- `customer`: customer address management.
+- `catalog`: public and admin category/product/variant/topping management.
+- `cart`: authenticated customer cart operations.
+- `ordering`: order creation from cart, order history, admin order status management, order item/address/discount snapshots.
+- `payment`: COD payment persistence and admin payment status changes.
+- `promotion`: coupon validation, coupon usage history, admin coupon management.
+- `review`: product reviews for completed purchases and public review listing.
+- `notification`: order-status notifications and read/unread workflows.
+- `analytics`: admin revenue, order status, best-selling product, and customer statistics.
+- `shared`: API response envelope, pagination response, exception handling, security, OpenAPI, constants, utilities, and configuration.
+
+Modules use `api`, `api.dto`, `api.mapper`, `application`, `application.impl`, `domain`, and `infrastructure` packages where they add clarity. Controllers stay thin, return DTOs through `ApiResponse`, and delegate orchestration to application services. JPA entities and Spring Data repositories stay in infrastructure packages.
+
+This repository intentionally avoids microservices and advanced infrastructure such as Kafka, Redis, Elasticsearch, CQRS, Event Sourcing, Flyway, and Liquibase.
+
+## Authentication And Admin Access
+
+Public registration always creates CUSTOMER users. There is no public ADMIN registration endpoint.
+
+To create a local ADMIN account safely:
+
+1. Register a user through `POST /api/v1/auth/register`.
+2. Promote that API-created user in PostgreSQL:
+
+```sql
+UPDATE users
+SET role = 'ADMIN'
+WHERE email = 'admin@example.com';
+```
+
+Do not insert users manually with raw passwords. Password hashes should be created through the API so BCrypt is applied.
+
+Admin APIs live under `/api/v1/admin/**` and are protected by the shared Spring Security rule requiring the ADMIN role.
+
+## API Overview
+
+Representative endpoint groups:
+
+- Authentication: `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout`, `POST /api/v1/auth/forgot-password`, `POST /api/v1/auth/reset-password`
+- Current user: `GET /api/v1/users/me`, `PATCH /api/v1/users/me`
+- Customer addresses: `GET/POST /api/v1/customers/me/addresses`, `PUT/DELETE /api/v1/customers/me/addresses/{addressId}`, `PATCH /api/v1/customers/me/addresses/{addressId}/default`
+- Public catalog: `GET /api/v1/catalog/categories`, `GET /api/v1/catalog/products`
+- Admin catalog: `/api/v1/admin/catalog/categories`, `/api/v1/admin/catalog/products`, product variants, product toppings
+- Cart: `GET /api/v1/cart`, `POST /api/v1/cart/items`, `PATCH /api/v1/cart/items/{itemId}`, `DELETE /api/v1/cart/items/{itemId}`
+- Orders: `POST /api/v1/orders`, `GET /api/v1/orders`, `GET /api/v1/orders/{orderId}`, `PATCH /api/v1/orders/{orderId}/cancel`
+- Admin orders and payments: `GET /api/v1/admin/orders`, `PATCH /api/v1/admin/orders/{orderId}/status`, `PATCH /api/v1/admin/orders/{orderId}/payment-status`
+- Coupons: `POST /api/v1/coupons/validate`, `GET /api/v1/coupons/usages`, admin coupon CRUD under `/api/v1/admin/coupons`
+- Reviews: `POST /api/v1/products/{productId}/reviews`, `GET /api/v1/products/{productId}/reviews`
+- Notifications: `GET /api/v1/notifications`, `PATCH /api/v1/notifications/{notificationId}/read`, `PATCH /api/v1/notifications/read-all`
+- Admin analytics: `GET /api/v1/admin/analytics/revenue`, `/orders`, `/best-selling-products`, `/customers`
+
+Growable list endpoints use database pagination with safe page-size limits and return pagination metadata through `PageResponse`.
+
+## Response Shapes
+
+Successful responses use the shared envelope:
+
+```json
+{
+  "success": true,
+  "message": "Login successful",
+  "data": {}
+}
+```
+
+Paginated successful responses place pagination metadata inside `data`:
+
+```json
+{
+  "success": true,
+  "message": "Products",
+  "data": {
+    "items": [],
+    "page": 0,
+    "size": 20,
+    "totalElements": 0,
+    "totalPages": 0,
+    "first": true,
+    "last": true
+  }
+}
+```
+
+Errors are returned by the global exception handler:
+
+```json
+{
+  "timestamp": "2026-04-28T00:00:00Z",
+  "status": 400,
+  "error": "Bad Request",
+  "message": "email: must be a well-formed email address",
+  "path": "/api/v1/auth/register"
+}
+```
+
+The unauthenticated security entry point uses the same error shape.
+
+## Local API Examples
 
 Register a customer:
 
@@ -80,123 +197,46 @@ curl -X POST http://localhost:8080/api/v1/auth/login \
   }'
 ```
 
-The login response includes a JWT access token and an opaque refresh token. Refresh tokens are stored only as hashes in the database.
-
-Refresh access token:
-
-```bash
-curl -X POST http://localhost:8080/api/v1/auth/refresh \
-  -H "Content-Type: application/json" \
-  -d '{
-    "refreshToken": "<refresh-token>"
-  }'
-```
-
-Logout by revoking a refresh token:
-
-```bash
-curl -X POST http://localhost:8080/api/v1/auth/logout \
-  -H "Content-Type: application/json" \
-  -d '{
-    "refreshToken": "<refresh-token>"
-  }'
-```
-
-Get current profile:
+Use the returned JWT access token:
 
 ```bash
 curl http://localhost:8080/api/v1/users/me \
   -H "Authorization: Bearer <access-token>"
 ```
 
-Update current profile:
+List public products:
 
 ```bash
-curl -X PATCH http://localhost:8080/api/v1/users/me \
-  -H "Authorization: Bearer <access-token>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "fullName": "Updated Customer"
-  }'
+curl "http://localhost:8080/api/v1/catalog/products?page=0&size=20"
 ```
 
-Request a password reset token:
+Call an admin analytics endpoint:
 
 ```bash
-curl -X POST http://localhost:8080/api/v1/auth/forgot-password \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "customer@example.com"
-  }'
+curl http://localhost:8080/api/v1/admin/analytics/revenue \
+  -H "Authorization: Bearer <admin-access-token>"
 ```
 
-Reset password:
+Password reset tokens and refresh tokens are stored only as hashes. Because email delivery is not part of this backend, `forgot-password` returns the raw reset token in the API response for local development only.
 
-```bash
-curl -X POST http://localhost:8080/api/v1/auth/reset-password \
-  -H "Content-Type: application/json" \
-  -d '{
-    "resetToken": "<reset-token>",
-    "newPassword": "NewStrongPassword123"
-  }'
-```
+## Testing
 
-Password reset tokens are stored only as hashes. Because email delivery is not part of this milestone, `forgot-password` returns the raw reset token in the API response for local development only. Do not use that response shape in a non-local environment with real users.
-
-Successful responses use this shape:
-
-```json
-{
-  "success": true,
-  "message": "Login successful",
-  "data": {}
-}
-```
-
-Errors use this shape:
-
-```json
-{
-  "timestamp": "2026-04-28T00:00:00Z",
-  "status": 400,
-  "error": "Bad Request",
-  "message": "email: must be a well-formed email address",
-  "path": "/api/v1/auth/register"
-}
-```
-
-## Safe Local ADMIN Promotion
-
-There is no public ADMIN registration endpoint. To create a local ADMIN account:
-
-1. Register the user normally through `POST /api/v1/auth/register`.
-2. Promote the API-created user in PostgreSQL.
-
-```sql
-UPDATE users
-SET role = 'ADMIN'
-WHERE email = 'customer@example.com';
-```
-
-Do not insert users manually with raw passwords. Passwords must be created through the API so BCrypt hashing is applied.
-
-## Architecture Notes
-
-- Modular monolith under base package `com.foodordering`.
-- Business-domain packages are used instead of root-level technical-layer packages.
-- `identity` contains API, an application service contract/implementation, domain, and infrastructure code for registration, login, refresh tokens, logout, password reset, JWT authentication, and current-profile lookup/update.
-- API controllers stay in each module's `api` package, with request/response DTOs under module-local `api.dto` packages and API mappers under module-local `api.mapper` packages.
-- `shared.api` contains the success response envelope, `shared.exception` contains global error handling, and `shared.security` contains cross-cutting Spring Security configuration.
-- `shared` also contains OpenAPI setup, simple CORS configuration, cross-cutting constants, and small reusable utilities.
-- Controllers use DTOs and delegate orchestration to the `AuthService` application contract.
-- JPA entities and Spring Data repositories stay in the identity infrastructure layer.
-
-## Tests
-
-Run:
+Run the full test suite:
 
 ```bash
 mvn test
 ```
 
-The focused test set covers CUSTOMER registration defaults, duplicate email rejection, BCrypt storage behavior, invalid login rejection, JWT login/current-profile flow, refresh token use and revocation, password reset, profile update, public auth endpoint access, authenticated `/api/v1/users/me`, Swagger docs, and validation error envelopes.
+Current coverage includes focused domain/application tests plus Spring Boot integration tests for:
+
+- Registration defaults, duplicate email rejection, BCrypt password storage, login, refresh, logout, password reset, current profile, and validation errors.
+- Customer address ownership and default-address behavior.
+- Public/admin catalog workflows, validation, pagination, and soft deactivation.
+- Cart selection validation, quantity updates, and customer isolation.
+- Order creation from persisted cart/catalog/address data, order snapshots, customer order access, admin status transitions, payment status behavior, and cancellation effects.
+- Coupon creation, validation, usage persistence, admin management, and customer usage history.
+- Review eligibility for completed purchases and public review pagination.
+- Notification creation from order changes, listing, and read workflows.
+- Admin analytics calculations from persisted users, orders, payments, discounts, and order item snapshots, including ADMIN-only access.
+
+The latest hardening pass validated the suite with `mvn test`: 55 tests, 0 failures.

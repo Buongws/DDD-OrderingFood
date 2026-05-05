@@ -18,7 +18,7 @@ public class OpenApiConfig {
                 .info(new Info()
                         .title("Food Ordering API")
                         .version("v1")
-                        .description("Backend foundation and Identity/Auth APIs."))
+                        .description("Modular monolith backend APIs for identity, catalog, cart, ordering, payment, promotion, reviews, notifications, and admin analytics."))
                 .addSecurityItem(new SecurityRequirement().addList(schemeName))
                 .components(new Components().addSecuritySchemes(
                         schemeName,
